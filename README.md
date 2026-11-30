@@ -22,12 +22,11 @@ Windows 版支持 Windows 10 及以上 64 位系统；Android 版最低支持 An
 - 支持手动填写 IP 或 `IP:端口` 加入
 - 支持创建房间、查看成员、发送消息和房主直接进入
 - UDP 发现被路由器隔离时，可通过 TCP 端口探测房间
-- Windows 客户端支持中文、拉丁字符、西里尔文字和韩文混合显示
 - Server 支持关闭 UDP 广播，同时保留 TCP 聊天和手动连接
 
 Android 版包名为 `com.lanbox.chatroom`。
 
-- Android 输入框禁用 Emoji
+- Android 输入框禁用了 Emoji
 - Android 房间主页包含“房间信息 / 房间成员”两个选项卡
 
 <p align="center">
@@ -70,11 +69,6 @@ screenshots/           截图
 
 使用 GameMaker 2024.14 或兼容版本打开 [`ChatRoom/Windows/ChatRoom.yyp`](ChatRoom/Windows/ChatRoom.yyp)，选择 Windows 目标构建。
 
-Windows 字体规则：
-
-- 中日韩汉字与界面符号使用 Minecraft
-- 英文、其他拉丁字符、希腊文、西里尔文和韩文使用 Calibri
-- Calibri 未覆盖的其他文字回退到黑体
 
 ### Android
 
