@@ -2,6 +2,8 @@
 
 一个无需中心服务器的局域网聊天室。Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生实现，两者与 `RoomServer` 共用同一套 TCP/UDP 协议。
 
+本项目主要是在原项目的基础上重新制作了一层 UI，核心通信部分有进行大幅修改，因此现在**可能与原来的旧版本不再互通**
+
 <p align="center">
   <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
 </p>
@@ -24,6 +26,9 @@ Windows 版支持 Windows 10 及以上 64 位系统；Android 版最低支持 An
 - Server 支持关闭 UDP 广播，同时保留 TCP 聊天和手动连接
 
 Android 版包名为 `com.lanbox.chatroom`。
+
+- Android 输入框禁用 Emoji
+- Android 房间主页包含“房间信息 / 房间成员”两个选项卡
 
 <p align="center">
   <img src="screenshots/main.png" alt="Android 主界面" width="220">
@@ -99,4 +104,4 @@ StartRoom.bat
 
 ## 免责声明
 
-本项目仅供学习、交流和技术研究使用，请勿用于商业或非法用途。使用本项目产生的任何直接或间接后果由使用者自行承担。请遵守当地法律法规及网络通信相关规定。
+**本项目仅供学习、交流和技术研究使用，请勿用于任何商业用途或非法用途。使用本项目所产生的任何直接或间接后果（包括但不限于数据丢失、通信故障、网络安全问题、法律责任等）均由使用者自行承担，项目作者及贡献者不承担任何责任。请在遵守当地法律法规及网络通信相关规定的前提下使用本项目。如你继续使用、修改或分发本项目，即视为你已阅读并同意本免责声明**
