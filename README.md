@@ -1,6 +1,6 @@
 # ChatRoom
 
-一个无需中心服务器的局域网聊天室。Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生实现，两者与 `RoomServer` 共用同一套 TCP/UDP 协议。
+一个无需中心服务器的局域网聊天室。Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生，两者与 `RoomServer` 共用同一套 TCP/UDP 协议。
 
 本项目主要是在原项目的基础上重新制作了一层 UI，核心通信部分有进行大幅修改，因此现在**可能与原来的旧版本不再互通**
 
@@ -41,10 +41,10 @@ Android 版包名为 `com.lanbox.chatroom`。
 ```text
 ChatRoom/
   Windows/             GameMaker Windows 客户端工程
-  Android/             Android Studio 原生客户端工程
-RoomServer/            Python 独立服务器
-  room/                服务器实现包
-screenshots/           项目截图
+  Android/             Android Studio 客户端工程
+RoomServer/            Python独立服务器
+  room/                服务器实现
+screenshots/           截图
 ```
 
 ## 使用
@@ -83,7 +83,7 @@ cd ChatRoom\Android
 gradlew.bat clean assembleRelease
 ```
 
-输出位于 `ChatRoom/Android/app/build/outputs/apk/release/app-release.apk`。签名配置使用本地 `keystore.properties` 和 `.signing` 目录，它们不会提交到仓库。
+输出位于 `ChatRoom/Android/app/build/outputs/apk/release/app-release.apk`。签名配置使用本地 `keystore.properties` 和 `.signing` 目录。
 
 ### Server
 
