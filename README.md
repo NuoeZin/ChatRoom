@@ -1,75 +1,102 @@
 # ChatRoom
 
-一个使用 GameMaker 打造的简易聊天室项目
-
-本项目主要是在原项目的基础上重新制作了一层 UI，核心通信部分有进行大幅修改，因此现在**可能与原来的旧版本不再互通**
+一个无需中心服务器的局域网聊天室。Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生实现，两者与 `RoomServer` 共用同一套 TCP/UDP 协议。
 
 <p align="center">
-  <img src="ChatRoom_Main.png" alt="ChatRoom 主界面" width="640">
+  <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
 </p>
 
-## Android Studio 原生客户端
+## 下载
 
-仓库内的 [`ChatRoom_of_Android/android-studio`](ChatRoom_of_Android/android-studio) 是使用 Java + Material Design 2.0 重写的 Android 原生客户端，与 Windows / GameMaker 版本共用 `6510/TCP`、`6511/UDP` 协议，可以直接互相发现和聊天。
+- [Windows 64 位](https://github.com/NuoeZin/ChatRoom/releases/latest/download/ChatRoom_Windows_64bit_v2.3.zip)
+- [Android 64 位 APK](https://github.com/NuoeZin/ChatRoom/releases/latest/download/ChatRoom_Android_64bit_v2.3.apk)
+- [全部发行版](https://github.com/NuoeZin/ChatRoom/releases)
+
+Windows 版支持 Windows 10 及以上 64 位系统；Android 版最低支持 Android 6.0（API 23）。
+
+## 功能
+
+- 在同一局域网内自动发现聊天室
+- 支持手动填写 IP 或 `IP:端口` 加入
+- 支持创建房间、查看成员、发送消息和房主直接进入
+- UDP 发现被路由器隔离时，可通过 TCP 端口探测房间
+- Windows 客户端支持中文、拉丁字符、西里尔文字和韩文混合显示
+- Server 支持关闭 UDP 广播，同时保留 TCP 聊天和手动连接
+
+Android 版包名为 `com.lanbox.chatroom`。
 
 <p align="center">
-  <img src="ChatRoom_of_Android/android-studio/screenshots/main.png" alt="Android 主界面" width="240">
-  <img src="ChatRoom_of_Android/android-studio/screenshots/host.png" alt="Android 房间信息" width="240">
-  <img src="ChatRoom_of_Android/android-studio/screenshots/chat.png" alt="Android 聊天界面" width="240">
+  <img src="screenshots/main.png" alt="Android 主界面" width="220">
+  <img src="screenshots/host.png" alt="Android 房间信息" width="220">
+  <img src="screenshots/chat.png" alt="Android 聊天界面" width="220">
 </p>
 
-- Release APK 约 4.7 MB，明显小于 GameMaker Android 版本
-- 支持创建房间、UDP 自动发现、手动 IP 连接和房主直接进入聊天室
-- 房间主页包含“房间信息 / 房间成员”两个选项卡
-- 聊天界面使用与 Windows 版一致的纯文本左对齐样式
-- 中文、日文、英文使用内置 Minecraft 字体，其他语言文字使用系统字体
-- 输入框禁止 Emoji
-- UDP 广播被路由器或模拟器 NAT 拦截时，会自动通过 TCP `6510` 探测局域网房间
+## 目录结构
 
-### 构建 Android 客户端
-
-```bat
-cd ChatRoom_of_Android\android-studio
-gradlew.bat assembleRelease
+```text
+ChatRoom/
+  Windows/             GameMaker Windows 客户端工程
+  Android/             Android Studio 原生客户端工程
+RoomServer/            Python 独立服务器
+  room/                服务器实现包
+screenshots/           项目截图
 ```
 
-输出位于 `ChatRoom_of_Android/android-studio/app/build/outputs/apk/release/app-release.apk`。仓库不包含签名文件和构建产物，签名配置请参考 [Android Studio README](ChatRoom_of_Android/android-studio/README.md)。
+## 使用
 
-## Windows / GameMaker 客户端使用说明
+房主可以创建聊天室，其他设备在同一网络下通过房间列表发现后加入。
 
-如果创建了聊天室的主机端也想加入自己创建的聊天室，需要：
-
-1. 保持当前作为本地服务端的窗口存在；
-2. 另外再打开一个新的软件窗口；
-3. 手动连接至以下 IP：
+如果房主也想加入自己的房间，需要保留房主窗口，再打开一个新的客户端并手动连接：
 
 ```text
 127.0.0.1
 ```
 
-> `127.0.0.1` 表示本机地址
+默认协议端口：
 
-其他设备加入聊天室时，请连接主机所在设备的局域网 IP，并根据程序要求填写对应端口
+| 端口 | 协议 | 用途 |
+|------|------|------|
+| 6510 | TCP | 连接与消息收发 |
+| 6511 | UDP | 局域网房间发现 |
+
+## 构建
+
+### Windows
+
+使用 GameMaker 2024.14 或兼容版本打开 [`ChatRoom/Windows/ChatRoom.yyp`](ChatRoom/Windows/ChatRoom.yyp)，选择 Windows 目标构建。
+
+Windows 字体规则：
+
+- 中日韩汉字与界面符号使用 Minecraft
+- 英文、其他拉丁字符、希腊文、西里尔文和韩文使用 Calibri
+- Calibri 未覆盖的其他文字回退到黑体
+
+### Android
+
+```bat
+cd ChatRoom\Android
+gradlew.bat clean assembleRelease
+```
+
+输出位于 `ChatRoom/Android/app/build/outputs/apk/release/app-release.apk`。签名配置使用本地 `keystore.properties` 和 `.signing` 目录，它们不会提交到仓库。
+
+### Server
+
+```bat
+cd RoomServer
+StartRoom.bat
+```
+
+配置和命令行说明见 [RoomServer README](RoomServer/README.md)。
 
 ## 项目来源
 
-本项目基于以下项目进行修改：
+- 原作：[WheatBox/GameMakerChatRoom](https://github.com/WheatBox/GameMakerChatRoom)
+- 原作视频：[Bilibili](https://www.bilibili.com/video/BV1eL41157bP/)
+- 文本框参考：[Bilibili](https://www.bilibili.com/video/BV1qP4y1s7jt)
 
-- 原项目：[WheatBox/GameMakerChatRoom](https://github.com/WheatBox/GameMakerChatRoom)
+感谢原作者及相关教程作者。
 
+## 免责声明
 
-## 参考资料
-
-### 原作视频
-
-[Bilibili：原作视频](https://www.bilibili.com/video/BV1eL41157bP/?share_source=copy_web&vd_source=231ec7fa721b685ec648dd6fc6942529)
-
-### 文本框代码源码
-
-[Bilibili：文本框代码源码](https://www.bilibili.com/video/BV1qP4y1s7jt)
-
-## 说明
-
-这个版本并不是对原项目进行完全重写，主要工作是重新设计和套用 UI
-
-感谢原作者以及相关教程作者提供的项目与代码参考
+本项目仅供学习、交流和技术研究使用，请勿用于商业或非法用途。使用本项目产生的任何直接或间接后果由使用者自行承担。请遵守当地法律法规及网络通信相关规定。

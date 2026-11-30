@@ -1,0 +1,8 @@
+{
+  "room_name": "RoomName",
+  "port": 6510,
+  "broadcast_port": 6511,
+  "broadcast_enabled": true,
+  "interval": 1.0,
+  "max_users": 0
+}
