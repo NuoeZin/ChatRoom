@@ -2,7 +2,7 @@
 
 一个无需中心服务器的局域网聊天室。Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生，两者与 `RoomServer` 共用同一套 TCP/UDP 协议。
 
-本项目主要是在原项目的基础上重新制作了一层 UI，核心通信部分有进行大幅修改，因此现在**可能与原来的旧版本不再互通**
+本项目主要是在原项目的基础上重新制作了一层 UI，核心通信部分有进行大幅修改，因此现在**可能与原来的旧版本不再互通**（
 
 <p align="center">
   <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
