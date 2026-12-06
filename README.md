@@ -41,8 +41,8 @@ Android 版包名为 `com.lanbox.chatroom`。
 ChatRoom/
   Windows/             GameMaker Windows 客户端工程
   Android/             Android Studio 客户端工程
-RoomServer/            Python独立服务器
-  room/                服务器实现
+RoomServer/            
+  room/                房间服务器
 screenshots/           截图
 ```
 
