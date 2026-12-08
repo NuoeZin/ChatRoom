@@ -320,6 +320,9 @@ class ChatRoomServer:
                     ENCODING, errors="replace"
                 ).strip("\r\n")
                 remainder = bytes(first_data[nul_at + 1 :])
+                if first == "&discover=1":
+                    self._send_raw_transfer(client, self._discovery_message())
+                    return
                 if first.startswith("&up=") or first.startswith("&down="):
                     self._handle_transfer(client, first, remainder)
                     return
@@ -428,7 +431,7 @@ class ChatRoomServer:
                     name, client.addr[0], online))
                 self._print_members()
                 self._broadcast("&coly={}已加入".format(name))
-                self._send_to_client(client, "&count={}".format(online))
+                self._broadcast_count()
                 self._send_room_info(client)
                 self._discovery_event.set()
                 return True
@@ -465,6 +468,9 @@ class ChatRoomServer:
                 1 if self.room_password else 0,
             ),
         )
+
+    def _broadcast_count(self):
+        self._broadcast("&count={}".format(self._registered_count()))
 
     def _sender_loop(self, client):
         while not client.closed:
@@ -535,6 +541,7 @@ class ChatRoomServer:
             self._log("[离开] {} ({})".format(name, client.addr[0]))
             self._print_members()
             self._broadcast("&coly={}已离开".format(name))
+            self._broadcast_count()
         self._discovery_event.set()
 
     # ==================== 文件分享 ====================
@@ -571,10 +578,13 @@ class ChatRoomServer:
             if any(p.client is client for p in self._pending_uploads.values()):
                 self._send_to_client(client, "&fileno=已有上传任务")
                 return
-            if len(self._files) >= self.max_files:
+            if len(self._files) + len(self._pending_uploads) >= self.max_files:
                 self._send_to_client(client, "&fileno=房间文件数量已达上限")
                 return
-            used = sum(item.size for item in self._files.values())
+            used = (
+                sum(item.size for item in self._files.values())
+                + sum(item.size for item in self._pending_uploads.values())
+            )
             if used + size > self.room_quota_bytes:
                 self._send_to_client(client, "&fileno=房间文件空间不足")
                 return
@@ -735,19 +745,23 @@ class ChatRoomServer:
     def _send_discovery(self):
         if not self.broadcast_enabled or self.udp_socket is None:
             return
-        online = self._registered_count()
-        data = "&sern={}|{}|{}|{}|{}|{}".format(
-            self.room_name,
-            online,
-            self.port,
-            self.room_id,
-            1 if self.room_password else 0,
-            1 if self.file_enabled else 0,
-        ).encode(ENCODING, errors="replace") + b"\x00"
+        data = self._discovery_message().encode(
+            ENCODING, errors="replace"
+        ) + b"\x00"
         try:
             self.udp_socket.sendto(data, (BROADCAST_ADDR, self.broadcast_port))
         except OSError as exc:
             self._log("[广播] 发送失败：{}".format(exc))
+
+    def _discovery_message(self):
+        return "&sern={}|{}|{}|{}|{}|{}".format(
+            self.room_name,
+            self._registered_count(),
+            self.port,
+            self.room_id,
+            1 if self.room_password else 0,
+            1 if self.file_enabled else 0,
+        )
 
     # ==================== 控制台输出 ====================
 

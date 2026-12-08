@@ -10,10 +10,10 @@ from .server import ChatRoomServer
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-    description="ChatRoom 聊天室独立服务器（与 GameMaker 客户端兼容）"
+        description="ChatRoom 局域网聊天室独立服务器（兼容 Windows 与 Android 客户端）"
     )
     parser.add_argument("--config", "-c", default=None,
-                        help="配置文件路径（默认：ChatRoomServer/config.json）")
+                        help="配置文件路径（默认：RoomServer/config.json）")
     parser.add_argument("--name", "-n", default=None,
                         help="聊天室名称（覆盖配置）")
     parser.add_argument("--port", "-p", type=int, default=None,

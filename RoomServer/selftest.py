@@ -113,6 +113,17 @@ def test_main_protocol():
     ok = True
     clients = []
     try:
+        probe = connect_retry(tcp_port)
+        send_text(probe, "&discover=1")
+        discovered = receive(probe)
+        probe.close()
+        ok &= check(
+            discovered == "&sern={}|0|{}|{}|0|1".format(
+                ROOM_NAME, tcp_port, server.room_id
+            ),
+            "TCP 发现探测返回完整房间信息",
+        )
+
         alice = connect_retry(tcp_port)
         clients.append(alice)
         send_text(alice, "&name=   ")
@@ -132,6 +143,7 @@ def test_main_protocol():
         clients.append(bob)
         _, joined_bob, count_bob, info_bob = register(bob, "Bob")
         ok &= check(receive(alice) == "&coly=Bob已加入", "Alice 收到 Bob 加入")
+        ok &= check(receive(alice) == "&count=2", "成员加入后广播最新人数")
         ok &= check(joined_bob == "&coly=Bob已加入", "Bob 收到自己加入")
         ok &= check(count_bob == "&count=2", "Bob 收到准确人数")
         ok &= check(info_bob.startswith("&roominfo=file=1"), "Bob 收到文件能力")
@@ -206,6 +218,7 @@ def test_main_protocol():
         bob.close()
         clients.remove(bob)
         ok &= check(receive(alice) == "&coly=Bob已离开", "Alice 收到 Bob 离开")
+        ok &= check(receive(alice) == "&count=1", "成员离开后广播最新人数")
 
         try:
             packet, _ = udp_listener.recvfrom(4096)
@@ -299,6 +312,111 @@ def test_max_users():
     return ok
 
 
+def test_fixed_frame_compatibility():
+    tcp_port = pick_free_port(socket.SOCK_STREAM)
+    server = ChatRoomServer(
+        "定长帧房间",
+        port=tcp_port,
+        broadcast_enabled=False,
+        file_enabled=False,
+    )
+    threading.Thread(target=server.start, daemon=True).start()
+    client = None
+    ok = True
+    try:
+        client = connect_retry(tcp_port)
+        send_frame(client, "&ping=windows")
+        ok &= check(receive(client) == "&hello=v24", "定长帧连接收到 hello")
+        ok &= check(receive(client) == "&pong=windows", "定长帧心跳正常")
+        send_frame(client, "&name=Frame")
+        ok &= check(receive(client) == "&coly=Frame已加入", "定长帧昵称注册成功")
+        ok &= check(receive(client) == "&count=1", "定长帧连接收到人数")
+        ok &= check(
+            receive(client).startswith("&roominfo="),
+            "定长帧连接收到房间能力",
+        )
+        send_frame(client, "Frame:hello")
+        ok &= check(receive(client) == "Frame:hello", "定长帧聊天消息正常")
+    finally:
+        if client is not None:
+            client.close()
+        server.stop()
+    return ok
+
+
+def test_file_quota_reservation():
+    tcp_port = pick_free_port(socket.SOCK_STREAM)
+    server = ChatRoomServer(
+        "文件配额房间",
+        port=tcp_port,
+        broadcast_enabled=False,
+        file_enabled=True,
+        max_file_mb=10,
+        room_quota_mb=1,
+    )
+    threading.Thread(target=server.start, daemon=True).start()
+    first = second = None
+    ok = True
+    digest = "0" * 64
+    try:
+        first = connect_retry(tcp_port)
+        register(first, "QuotaA")
+        second = connect_retry(tcp_port)
+        register(second, "QuotaB")
+        receive(first)
+        receive(first)
+        send_text(first, "&fileoffer=first.bin|700000|" + digest)
+        ok &= check(
+            receive(first).startswith("&fileok="),
+            "首个上传任务预留文件空间",
+        )
+        send_text(
+            second, "&fileoffer=second.bin|700000|" + digest
+        )
+        ok &= check(
+            receive(second).startswith("&fileno="),
+            "待上传文件计入房间空间配额",
+        )
+        send_text(first, "&fileoffer=third.bin|1|" + digest)
+        ok &= check(
+            receive(first).startswith("&fileno="),
+            "同一连接不能并行提交上传任务",
+        )
+    finally:
+        if first is not None:
+            first.close()
+        if second is not None:
+            second.close()
+        server.stop()
+    return ok
+
+
+def test_room_closed_notification():
+    tcp_port = pick_free_port(socket.SOCK_STREAM)
+    server = ChatRoomServer(
+        "关闭通知房间",
+        port=tcp_port,
+        broadcast_enabled=False,
+        file_enabled=False,
+    )
+    threading.Thread(target=server.start, daemon=True).start()
+    client = None
+    ok = True
+    try:
+        client = connect_retry(tcp_port)
+        register(client, "CloseTest")
+        server.stop()
+        ok &= check(
+            receive(client) == "&roomclosed=1",
+            "服务器关闭时通知在线客户端",
+        )
+    finally:
+        if client is not None:
+            client.close()
+        server.stop()
+    return ok
+
+
 def main():
     print("[配置] 当前 config.json:")
     cfg = load_config()
@@ -316,6 +434,9 @@ def main():
     ok &= test_main_protocol()
     ok &= test_password()
     ok &= test_max_users()
+    ok &= test_fixed_frame_compatibility()
+    ok &= test_file_quota_reservation()
+    ok &= test_room_closed_notification()
     print()
     print("自检全部通过。" if ok else "自检存在失败项。")
     return 0 if ok else 1
