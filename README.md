@@ -75,7 +75,7 @@ screenshots/           截图
 
 字体规则：
 
-- Windows 将 Noto Sans CJK SC 二进制内嵌到 `data.win`，运行时缓存到用户目录，不再需要发布 `resources` 文件夹
+- Windows 已经把 Noto Sans CJK SC 二进制内嵌到 `data.win`
 - Android 所有界面和聊天内容统一使用系统 `sans-serif`
 
 文件分享提示会显示为类似链接的文本，例如：
@@ -84,16 +84,8 @@ screenshots/           截图
 Yee:【文件分享】 demo.py 点击可开始下载
 ```
 
-房间开启文件分享时，输入框与“发送”按钮之间会显示 `+` 按钮。接收方必须手动选择保存位置；`.exe`、`.bat`、`.apk` 等可执行类型会先显示风险提示。Windows、Android 与 Python 内置房间均支持文件中转。设置入口使用三点图标，房间聊天页右上角按钮用于查看房间信息。
+房间开启文件分享时，输入框与“发送”按钮之间会显示 `+` 按钮。接收方必须手动选择保存位置
 
-### Android
-
-```bat
-cd ChatRoom\Android
-gradlew.bat clean assembleRelease
-```
-
-输出位于 `ChatRoom/Android/app/build/outputs/apk/release/app-release.apk`。签名配置使用本地 `keystore.properties` 和 `.signing` 目录。
 
 ### Server
 
