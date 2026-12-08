@@ -20,13 +20,7 @@ ChatRoom 的 Java 原生 Android 客户端，使用 Material Design 和 AndroidX
 - Android SDK Platform 36
 - Android Gradle Plugin 8.8
 
-## 构建
-
-```bat
-gradlew.bat clean assembleRelease
-```
-
-输出：
+## 构建输出：
 
 ```text
 app\build\outputs\apk\release\app-release.apk
