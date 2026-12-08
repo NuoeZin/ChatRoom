@@ -8,6 +8,8 @@ ChatRoom 的 Java 原生 Android 客户端，使用 Material Design 和 AndroidX
 - UDP 自动发现；广播被路由器或模拟器隔离时，通过 TCP 端口探测兜底
 - 手动输入 IP 或 `IP:端口` 加入
 - 房间信息、成员列表、聊天消息和连接超时检测
+- 房间文件分享、手动保存、SHA-256 校验和危险扩展名提醒
+- 主界面版本号右侧的独立设置页，包含“设置 / 关于”两个选项卡、全局字体、文件开关、新建房间密码、临时文件清理和关于图片
 - 输入框禁止 Emoji，收到旧消息中的 Emoji 时自动移除
 - 获取 Wi-Fi MulticastLock，改善与 Windows 房间广播的兼容性
 - Android 模拟器自动把 `127.0.0.1` / `localhost` 映射到宿主机 `10.0.2.2`
@@ -34,8 +36,8 @@ app\build\outputs\apk\release\app-release.apk
 
 ```text
 com.lanbox.chatroom
-versionName = 2.3.0
-versionCode = 20300
+versionName = 2.4.0
+versionCode = 20400
 ```
 
 ## 签名

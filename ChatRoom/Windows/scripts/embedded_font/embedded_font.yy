@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"embedded_font",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"embedded_font",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

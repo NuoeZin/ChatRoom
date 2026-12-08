@@ -1,21 +1,15 @@
-// 绘制背景（使用Sprite2）
-if (sprite_exists(Sprite2)) {
-    var bg_width = sprite_get_width(Sprite2);
-    var bg_height = sprite_get_height(Sprite2);
-    var scale_x = 640 / bg_width;
-    var scale_y = 400 / bg_height;
-    draw_sprite_ext(Sprite2, 0, 0, 0, scale_x, scale_y, 0, c_white, 1);
-} else {
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-}
+draw_set_color(ui_paper_deep());
+draw_rectangle(0, 0, room_width, room_height, false);
+var modal_block = room_closed_active || info_active || auth_active
+    || naming_active || file_confirm_active || transfer_panel_active;
+draw_set_color(ui_bar());
+draw_rectangle(0, 0, 640, ui_title_bar_height(), false);
 
-// ===== 左上角返回按钮（单图标，先于消息裁剪绘制）=====
 var back = ui_back_rect();
-var back_hover = point_in_rectangle(mouse_x, mouse_y, back[0], back[1], back[2], back[3]);
-draw_ui_back_button(back_hover);
+var back_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+    back[0], back[1], back[2], back[3]);
+if (!host_chat_window) draw_ui_back_button(back_hover);
 
-// ===== 左上角标题：房间名称（用户名）=====
 var room_display = client_room_name;
 if (!is_string(room_display) || room_display == "") {
     room_display = "聊天室";
@@ -26,7 +20,7 @@ if (!is_string(user_display) || user_display == "") {
 }
 
 var title_text = room_display + "（" + user_display + "）";
-var title_max_w = 540;
+var title_max_w = host_chat_window ? 600 : 540;
 if (string_width_mixed(title_text, font_mc, font1) > title_max_w) {
     while (string_length(title_text) > 0 &&
            string_width_mixed(title_text + "...", font_mc, font1) > title_max_w) {
@@ -36,233 +30,269 @@ if (string_width_mixed(title_text, font_mc, font1) > title_max_w) {
 }
 
 draw_set_font(font1);
-draw_set_color(c_white);
+draw_set_color(ui_paper());
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
-draw_text_mixed(44, 10, title_text, font_mc, font1, 20);
+draw_text_mixed(host_chat_window ? 14 : 44, 10, title_text, font_mc, font1, 20);
 
-// ===== 右上角更多信息按钮 =====
+if (transfer_button_visible) {
+    var transfer_rect = ui_chat_transfer_rect();
+    var transfer_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+        transfer_rect[0], transfer_rect[1],
+        transfer_rect[2], transfer_rect[3]);
+    draw_ui_transfer_button(transfer_hover, transfer_attention);
+}
+
 var more_rect = ui_chat_more_rect();
-var more_hover = point_in_rectangle(mouse_x, mouse_y, more_rect[0], more_rect[1], more_rect[2], more_rect[3]);
+var more_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+    more_rect[0], more_rect[1], more_rect[2], more_rect[3]);
 draw_ui_more_button(more_hover);
 
-// 绘制消息显示区域（在紫色框内再画一个深色区域用于显示消息）
-draw_set_color(make_color_rgb(600, 100, 600)); // 深紫色
-draw_rectangle(15, 50, 625, 325, true); // 消息显示区域
+draw_set_color(ui_paper());
+draw_rectangle(15, 50, 625, 341, false);
+draw_set_color(ui_line());
+draw_rectangle(15, 50, 625, 341, true);
 
-// 绘制聊天消息 - 添加空值检查
+chat_file_click_rects = [];
+var display_lines = [];
 if (ds_exists(Talkstr_list, ds_type_list)) {
     var message_count = ds_list_size(Talkstr_list);
-    
-    // 绘制消息
-    var start_y = 55;
-    var max_lines_to_show = 13; // 大约可以显示13行（275/20≈13.75）
-    
-    // 从列表末尾开始绘制最新的消息
-    var start_index = max(0, message_count - max_lines_to_show);
-    
-    for(var i = start_index; i < message_count; i++) {
+    var first_message = max(0, message_count - 300);
+    for (var i = first_message; i < message_count; i++) {
         var message = Talkstr_list[| i];
-        var skiptext = 0;
-        
-        // 默认消息颜色为白色
-        var message_color = c_white;
-        
-        if(string_starts_with(message, "&coly=")) {
-            // 系统消息（黄色）
-            message_color = c_yellow;
-            skiptext = 6;
-        }
-        
-        var text_content = string_copy(message, skiptext + 1, string_length(message) - skiptext);
-        
-        // 判断是否是用户消息（格式：用户名:消息内容）
-        var colon_pos = string_pos(":", text_content);
-        var is_user_message = colon_pos > 0;
-        
-        // 处理长文本换行显示（手动换行）
-        var lines = [];
-        var current_line = "";
-        
-        // 如果是用户消息，需要特殊处理用户名和消息内容
-        if (is_user_message) {
-            var user_name = string_copy(text_content, 1, colon_pos - 1);
-            var user_message = string_copy(text_content, colon_pos + 1, string_length(text_content) - colon_pos);
-            
-            // 第一行：用户名（特定颜色）
-            var user_line = user_name + ":";
-            lines = [user_line];
-            
-            // 处理消息内容的换行
-            var message_lines = [];
-            current_line = "";
-            var words = string_split(user_message, " ");
-            
-            for(var w = 0; w < array_length(words); w++) {
-                var test_line = current_line;
-                if (string_length(test_line) > 0) {
-                    test_line += " " + words[w];
-                } else {
-                    test_line = words[w];
-                }
-                
-                // 检查行宽（用户名部分已经占了宽度）
-                var prefix_width = string_width_mixed(user_line, font_mc, font1) + 10; // 用户名宽度+10像素边距
-                if (string_width_mixed(test_line, font_mc, font1) > 580 - prefix_width) {
-                    // 如果加上这个词会超宽，开始新的一行
-                    if (string_length(current_line) > 0) {
-                        array_push(message_lines, current_line);
-                        current_line = words[w];
-                    } else {
-                        // 单个词就超长了，需要截断
-                        array_push(message_lines, string_copy(words[w], 1, 30) + "...");
-                        current_line = "";
-                    }
-                } else {
-                    current_line = test_line;
-                }
-            }
-            
-            // 添加最后一行
-            if (string_length(current_line) > 0) {
-                array_push(message_lines, current_line);
-            }
-            
-            // 合并行
-            if (array_length(message_lines) > 0) {
-                // 第一行已经包含用户名，所以合并第一行消息内容
-                lines[0] = user_line + " " + message_lines[0];
-                
-                // 添加剩余的消息行
-                for(var m = 1; m < array_length(message_lines); m++) {
-                    // 后续行需要缩进，以对齐消息内容
-                    var indent = string("            "); // 大约12个空格用于缩进
-                    array_push(lines, indent + message_lines[m]);
-                }
-            } else {
-                // 只有用户名，没有消息内容
-                lines[0] = user_line;
-            }
-        } else {
-            // 非用户消息（系统消息等）
-            var words = string_split(text_content, " ");
-            
-            for(var w = 0; w < array_length(words); w++) {
-                var test_line = current_line;
-                if (string_length(test_line) > 0) {
-                    test_line += " " + words[w];
-                } else {
-                    test_line = words[w];
-                }
-                
-                // 检查行宽
-                if (string_width_mixed(test_line, font_mc, font1) > 580) {
-                    // 如果加上这个词会超宽，开始新的一行
-                    if (string_length(current_line) > 0) {
-                        array_push(lines, current_line);
-                        current_line = words[w];
-                    } else {
-                        // 单个词就超长了，需要截断
-                        array_push(lines, string_copy(words[w], 1, 30) + "...");
-                        current_line = "";
-                    }
-                } else {
-                    current_line = test_line;
-                }
-            }
-            
-            // 添加最后一行
-            if (string_length(current_line) > 0) {
-                array_push(lines, current_line);
-            }
-            
-            // 如果lines为空（可能是空消息），添加一个空行
-            if (array_length(lines) == 0) {
-                array_push(lines, "");
-            }
-        }
-        
-        // 绘制每一行
-        var line_count = array_length(lines);
-        for(var line_idx = 0; line_idx < line_count; line_idx++) {
-            var y_pos = start_y + ((i - start_index) * 20) + (line_idx * 20);
+        var kind = 4;
+        var display_text = message;
+        var file_id = "";
+        var file_name = "";
+        var file_size = 0;
 
-            // 超出消息区域就不再绘制（替代 scissor，避免裁剪状态泄漏）
-            if (y_pos + 20 > 325) break;
-            
-            // 根据行类型设置颜色
-            if (is_user_message) {
-                // 第一行：用户名部分特殊颜色，消息部分白色
-                if (line_idx == 0) {
-                    var line_text = lines[line_idx];
-                    var colon_pos_in_line = string_pos(":", line_text);
-                    
-                    if (colon_pos_in_line > 0) {
-                        // 绘制用户名部分（特殊颜色）
-                        var user_part = string_copy(line_text, 1, colon_pos_in_line);
-                        draw_set_color(make_color_rgb(180, 200, 220)); // 用户名颜色
-                        draw_text_mixed(20, y_pos, user_part, font_mc, font1, 20);
-                        
-                        // 绘制消息部分（白色）
-                        var message_part = string_copy(line_text, colon_pos_in_line + 1, string_length(line_text) - colon_pos_in_line);
-                        var user_width = string_width_mixed(user_part, font_mc, font1);
-                        draw_set_color(c_white); // 消息颜色
-                        draw_text_mixed(20 + user_width, y_pos, message_part, font_mc, font1, 20);
-                    } else {
-                        // 如果没有冒号，按原样绘制
-                        draw_set_color(message_color);
-                        draw_text_mixed(20, y_pos, line_text, font_mc, font1, 20);
-                    }
-                } else {
-                    // 后续行（消息内容的换行）
-                    draw_set_color(c_white); // 消息颜色
-                    draw_text_mixed(20, y_pos, lines[line_idx], font_mc, font1, 20);
-                }
-            } else {
-                // 非用户消息（系统消息等）
-                draw_set_color(message_color);
-                draw_text_mixed(20, y_pos, lines[line_idx], font_mc, font1, 20);
+        if (string_starts_with(message, "&file=")) {
+            var fields = string_split(
+                string_copy(message, 7, string_length(message) - 6), "|"
+            );
+            if (array_length(fields) >= 4) {
+                file_id = fields[0];
+                file_name = url_decode_utf8(fields[1]);
+                file_size = real(fields[2]);
+                var file_sender = url_decode_utf8(fields[3]);
+                display_text = file_sender + ":【文件分享】 " + file_name
+                             + " 点击可开始下载";
+                kind = 3;
             }
-            
+        } else if (string_starts_with(message, "&coly=")) {
+            display_text = string_copy(message, 7, string_length(message) - 6);
+            kind = 1;
+        } else if (string_pos(":", message) > 0) {
+            kind = 2;
+        }
+
+        var continuation_indent = string_width_mixed("　　", font_mc, font1);
+        var wrapped = chat_wrap_text(display_text, 588, continuation_indent);
+        for (var li = 0; li < array_length(wrapped); li++) {
+            var wrapped_text = wrapped[li];
+            if (li > 0) wrapped_text = "　　" + wrapped_text;
+            array_push(display_lines, {
+                text: wrapped_text,
+                kind: (li == 0) ? kind : (kind == 3 ? 3 : 4),
+                file_id: file_id,
+                file_name: file_name,
+                file_size: file_size
+            });
         }
     }
-    
-} else {
-    // 如果列表还未创建，显示提示
-    draw_set_color(make_color_rgb(150, 150, 170));
+}
+
+var visible_lines = 13;
+var max_scroll = max(0, array_length(display_lines) - visible_lines);
+chat_scroll = clamp(chat_scroll, 0, max_scroll);
+var first_line = max(0, array_length(display_lines) - visible_lines - chat_scroll);
+for (var line_idx = 0; line_idx < visible_lines; line_idx++) {
+    var index = first_line + line_idx;
+    if (index >= array_length(display_lines)) break;
+    var item = display_lines[index];
+    var y_pos = 55 + line_idx * 22;
+    if (item.text == "") continue;
+
+    var line_rect = [18, y_pos - 1, 612, y_pos + 17];
+    var line_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+        line_rect[0], line_rect[1], line_rect[2], line_rect[3]);
+
+    if (item.kind == 1) {
+        draw_set_color(make_color_rgb(138, 106, 47));
+        draw_text_mixed(20, y_pos, item.text, font_mc, font1, 20);
+    } else if (item.kind == 3) {
+        draw_set_color(line_hover ? ui_accent_dark() : ui_accent());
+        draw_text_mixed(20, y_pos, item.text, font_mc, font1, 20);
+        var underline_width = string_width_mixed(item.text, font_mc, font1);
+        array_push(chat_file_click_rects, [
+            20, y_pos, 20 + underline_width, y_pos + 17,
+            item.file_id, item.file_name, item.file_size
+        ]);
+    } else if (item.kind == 2) {
+        var colon_pos = string_pos(":", item.text);
+        if (colon_pos > 0) {
+            var user_part = string_copy(item.text, 1, colon_pos);
+            var body_part = string_copy(
+                item.text, colon_pos + 1, string_length(item.text) - colon_pos
+            );
+            draw_set_color(ui_muted());
+            draw_text_mixed(20, y_pos, user_part, font_mc, font1, 20);
+            var user_width = string_width_mixed(user_part, font_mc, font1);
+            draw_set_color(ui_ink());
+            draw_text_mixed(20 + user_width, y_pos, body_part, font_mc, font1, 20);
+        } else {
+            draw_set_color(ui_ink());
+            draw_text_mixed(20, y_pos, item.text, font_mc, font1, 20);
+        }
+    } else {
+        draw_set_color(ui_ink());
+        draw_text_mixed(20, y_pos, item.text, font_mc, font1, 20);
+    }
+}
+
+if (array_length(display_lines) == 0) {
+    draw_set_color(ui_muted());
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_text_mixed(320, 180, "正尝试联机至房间\n\n如果你看到了这个界面\n那么大概率连不上了\n建议关掉当前窗口重连", font_mc, font1, 20);
+    draw_text_mixed(320, 180, server_alive
+        ? "已连接，开始聊天吧。\n滚轮可浏览历史消息"
+        : "正尝试联机至房间。\n\n如果长时间没有响应，请返回后重连",
+        font_mc, font1, 20);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
 
-var message_count = 0;
-if (ds_exists(Talkstr_list, ds_type_list)) {
-    message_count = ds_list_size(Talkstr_list);
+if (max_scroll > 0) {
+    draw_set_color(ui_paper_deep());
+    draw_simple_rounded_rect(615, 55, 621, 337, 3, false);
+    var track_h = 282;
+    var thumb_h = max(28, track_h * visible_lines / array_length(display_lines));
+    var thumb_y = 55 + (track_h - thumb_h) * (max_scroll - chat_scroll) / max_scroll;
+    draw_set_color(ui_accent());
+    draw_simple_rounded_rect(615, thumb_y, 621, thumb_y + thumb_h, 3, false);
 }
 
-draw_set_color(c_white);
-draw_set_halign(fa_left);
-var msg_count = ds_exists(Talkstr_list, ds_type_list) ? ds_list_size(Talkstr_list) : 0;
-draw_text(10, 10, " ");
+draw_set_color(ui_ink());
 
-// 恢复默认颜色
-draw_set_color(c_white);
+draw_ui_notice();
 
-// ===== 聊天输入框背景与发送按钮 =====
-draw_set_color(make_color_rgb(24, 28, 38));
-draw_simple_rounded_rect(8, 352, 532, 386, 8, false);
-draw_set_color(make_color_rgb(80, 90, 115));
-draw_simple_rounded_rect(8, 352, 532, 386, 8, true);
+if (file_confirm_active) {
+    var file_confirm_rects = ui_name_dialog_rects();
+    var confirm_ok_hover = point_in_rectangle(mouse_x, mouse_y,
+        file_confirm_rects.ok[0], file_confirm_rects.ok[1],
+        file_confirm_rects.ok[2], file_confirm_rects.ok[3]);
+    var confirm_cancel_hover = point_in_rectangle(mouse_x, mouse_y,
+        file_confirm_rects.cancel[0], file_confirm_rects.cancel[1],
+        file_confirm_rects.cancel[2], file_confirm_rects.cancel[3]);
+    draw_ui_confirm_dialog("可执行文件警告",
+        "文件：" + file_confirm_name
+        + "\n\n只下载你信任的文件，不要运行来源不明的程序",
+        confirm_ok_hover, confirm_cancel_hover);
+}
+
+// 输入框自身绘制边框，这里只铺统一底色
+draw_set_color(ui_field());
+draw_simple_rounded_rect(8, 352, 630, 386, 8, false);
+
+if (file_enabled) {
+    var file_rect = ui_chat_file_rect();
+    var file_visual = ui_chat_file_visual_rect();
+    var file_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+        file_rect[0], file_rect[1], file_rect[2], file_rect[3]);
+    draw_set_color(file_hover ? ui_hover() : ui_paper());
+    draw_rectangle(file_visual[0], file_visual[1],
+                   file_visual[2], file_visual[3], false);
+    draw_set_color(file_hover ? ui_accent() : ui_line());
+    draw_rectangle(file_visual[0], file_visual[1],
+                   file_visual[2], file_visual[3], true);
+    var plus_x = (file_visual[0] + file_visual[2]) * 0.5;
+    var plus_y = (file_visual[1] + file_visual[3]) * 0.5;
+    draw_set_color(file_hover ? ui_accent_dark() : ui_ink());
+    draw_line_width(plus_x - 5, plus_y, plus_x + 5, plus_y, 2);
+    draw_line_width(plus_x, plus_y - 5, plus_x, plus_y + 5, 2);
+}
 
 var send_rect = ui_chat_send_rect();
-var send_hover = point_in_rectangle(mouse_x, mouse_y,
+var send_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
     send_rect[0], send_rect[1], send_rect[2], send_rect[3]);
 draw_ui_button(send_rect[0], send_rect[1], send_rect[2], send_rect[3],
-               "发送", send_hover, 58, 120, 185);
+               "发送", send_hover, 61, 86, 160);
 
-// ===== 昵称设置弹窗 =====
+if (transfer_panel_active) {
+    draw_set_alpha(0.28);
+    draw_set_color(ui_ink());
+    draw_rectangle(0, 0, 640, 400, false);
+    draw_set_alpha(1);
+
+    var panel = ui_transfer_panel_rect();
+    draw_set_color(ui_paper());
+    draw_rectangle(panel[0], panel[1], panel[2], panel[3], false);
+    draw_set_color(ui_line());
+    draw_rectangle(panel[0], panel[1], panel[2], panel[3], true);
+
+    draw_set_color(ui_ink());
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_text_mixed(panel[0] + 16, panel[1] + 12,
+        "文件传输", font_mc, font1, 20);
+
+    var transfer_percent = 0;
+    if (transfer_type == "upload") {
+        transfer_percent = upload_completed
+            ? 100 : floor(upload_sent_bytes * 100 / max(1, upload_size));
+    } else {
+        transfer_percent = download_completed
+            ? 100 : floor(download_received * 100 / max(1, download_size));
+    }
+    transfer_percent = clamp(transfer_percent, 0, 100);
+
+    var type_label = transfer_type == "upload" ? "上传" : "下载";
+    draw_set_color(ui_accent());
+    draw_text_mixed(panel[0] + 16, panel[1] + 42,
+        type_label + "  " + string(transfer_percent) + "%",
+        font_mc, font1, 20);
+
+    draw_set_color(ui_muted());
+    draw_set_halign(fa_right);
+    draw_text_mixed(panel[2] - 16, panel[1] + 42,
+        transfer_status_text, font_mc, font1, 18);
+    draw_set_halign(fa_left);
+
+    var transfer_name = transfer_type == "upload" ? upload_name : download_name;
+    var shown_name = transfer_name;
+    while (string_length(shown_name) > 0
+        && string_width_mixed(shown_name, font_mc, font1) > panel[2] - panel[0] - 32) {
+        shown_name = string_delete(shown_name, string_length(shown_name), 1);
+    }
+    if (shown_name != transfer_name) shown_name += "...";
+    draw_set_color(ui_ink());
+    draw_text_mixed(panel[0] + 16, panel[1] + 66,
+        shown_name, font_mc, font1, 20);
+
+    var close_rect = ui_transfer_close_rect();
+    var close_hover = point_in_rectangle(mouse_x, mouse_y,
+        close_rect[0], close_rect[1], close_rect[2], close_rect[3]);
+    draw_ui_button(close_rect[0], close_rect[1],
+        close_rect[2], close_rect[3], "关闭", close_hover, 75, 78, 95);
+
+    draw_set_color(ui_ink());
+    draw_set_alpha(1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+if (auth_active) {
+    var auth_rects = ui_name_dialog_rects();
+    var auth_ok_hover = point_in_rectangle(mouse_x, mouse_y,
+        auth_rects.ok[0], auth_rects.ok[1], auth_rects.ok[2], auth_rects.ok[3]);
+    var auth_cancel_hover = point_in_rectangle(mouse_x, mouse_y,
+        auth_rects.cancel[0], auth_rects.cancel[1],
+        auth_rects.cancel[2], auth_rects.cancel[3]);
+    draw_ui_name_dialog("房间密码", "该房间需要密码，输入后加入",
+        string_repeat("*", string_length(auth_text)), auth_error,
+        auth_ok_hover, auth_cancel_hover);
+}
+
 if (naming_active) {
     var rects = ui_name_dialog_rects();
     var ok_hover = point_in_rectangle(mouse_x, mouse_y,
@@ -273,7 +303,6 @@ if (naming_active) {
                         name_text, name_error, ok_hover, cancel_hover);
 }
 
-// ===== 房间信息弹窗 =====
 if (info_active) {
     draw_set_alpha(0.65);
     draw_set_color(c_black);
@@ -285,18 +314,18 @@ if (info_active) {
     var px2 = 550;
     var py2 = 350;
 
-    draw_set_color(make_color_rgb(30, 35, 48));
-    draw_simple_rounded_rect(px1, py1, px2, py2, 10, false);
-    draw_set_color(make_color_rgb(90, 110, 145));
-    draw_simple_rounded_rect(px1, py1, px2, py2, 10, true);
+    draw_set_color(ui_paper());
+    draw_rectangle(px1, py1, px2, py2, false);
+    draw_set_color(ui_line());
+    draw_rectangle(px1, py1, px2, py2, true);
 
     draw_set_font(font1);
-    draw_set_color(c_white);
+    draw_set_color(ui_ink());
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_text_mixed(px1 + 20, py1 + 16, "房间信息", font_mc, font1, 20);
 
-    draw_set_color(make_color_rgb(80, 100, 130));
+    draw_set_color(ui_line());
     draw_line(px1 + 16, py1 + 44, px2 - 16, py1 + 44);
 
     var info_room = client_room_name;
@@ -341,11 +370,42 @@ if (info_active) {
     draw_ui_button(close_rect[0], close_rect[1], close_rect[2], close_rect[3],
                    "关闭", close_hover, 75, 78, 95);
 
-    draw_set_color(c_white);
+    draw_set_color(ui_ink());
     draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
 
-draw_set_color(c_white);
+if (room_closed_active) {
+    draw_set_alpha(0.48);
+    draw_set_color(ui_ink());
+    draw_rectangle(0, 0, 640, 400, false);
+    draw_set_alpha(1);
+
+    draw_set_color(ui_paper());
+    draw_rectangle(110, 110, 530, 292, false);
+    draw_set_color(ui_line());
+    draw_rectangle(110, 110, 530, 292, true);
+
+    draw_set_color(ui_ink());
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_text_mixed(134, 132, "房间已关闭", font_mc, font1, 22);
+    draw_set_color(ui_muted());
+    draw_text_mixed(134, 174, room_closed_message, font_mc, font1, 20);
+    draw_text_mixed(134, 204,
+        host_chat_window
+            ? "点击确认后将关闭当前窗口"
+            : "点击确认后将返回房间列表",
+        font_mc, font1, 18);
+
+    var closed_ok = ui_room_closed_ok_rect();
+    var closed_hover = point_in_rectangle(mouse_x, mouse_y,
+        closed_ok[0], closed_ok[1], closed_ok[2], closed_ok[3]);
+    draw_ui_button(closed_ok[0], closed_ok[1],
+        closed_ok[2], closed_ok[3],
+        "确认", closed_hover, 61, 86, 160);
+}
+
+draw_set_color(ui_ink());
 draw_set_alpha(1);

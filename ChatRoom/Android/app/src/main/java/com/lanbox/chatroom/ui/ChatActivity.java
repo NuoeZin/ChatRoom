@@ -1,15 +1,21 @@
 package com.lanbox.chatroom.ui;
 
 import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.OpenableColumns;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -24,7 +30,8 @@ import com.lanbox.chatroom.net.RoomHost;
 import java.util.List;
 import java.util.Locale;
 
-public final class ChatActivity extends BaseActivity implements RoomHost.Listener, RoomClient.Listener {
+public final class ChatActivity extends BaseActivity
+        implements RoomHost.Listener, RoomClient.Listener, MessageAdapter.Listener {
     public static final String EXTRA_HOST = "host";
     public static final String EXTRA_PORT = "port";
     public static final String EXTRA_NICKNAME = "nickname";
@@ -53,6 +60,71 @@ public final class ChatActivity extends BaseActivity implements RoomHost.Listene
     private TextView emptyChat;
     private View progressOverlay;
     private TextView progressText;
+    private View fileButton;
+    private View transferButton;
+    private View transferBadge;
+    private RoomHost.FileListener fileTransferListener;
+    private ChatMessage.FileAttachment pendingDownload;
+    private AlertDialog transferDialog;
+    private TextView transferDirectionText;
+    private TextView transferNameText;
+    private TextView transferPercentText;
+    private TextView transferHintText;
+    private boolean transferVisible;
+    private boolean transferActive;
+    private boolean transferUploading;
+    private boolean transferCompleted;
+    private boolean transferFailed;
+    private int transferPercent;
+    private String transferName = "";
+    private String transferHint = "";
+
+    private final ActivityResultLauncher<String[]> openFile =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null || !connected) {
+                    return;
+                }
+                try {
+                    getContentResolver().takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    );
+                } catch (SecurityException ignored) {
+                }
+                beginTransfer(queryDisplayName(uri), true);
+                if (directHost) {
+                    roomHost.shareHostFile(uri, getContentResolver(), fileTransferListener);
+                } else if (roomClient != null) {
+                    roomClient.uploadFile(uri, getContentResolver());
+                }
+            });
+
+    private final ActivityResultLauncher<String> saveFile =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("*/*"), uri -> {
+                if (pendingDownload == null) {
+                    return;
+                }
+                if (uri == null) {
+                    transferActive = false;
+                    transferFailed = true;
+                    transferHint = getString(R.string.cancel);
+                    refreshTransferDialog();
+                    pendingDownload = null;
+                    return;
+                }
+                ChatMessage.FileAttachment attachment = pendingDownload;
+                pendingDownload = null;
+                beginTransfer(attachment.name, false);
+                if (directHost) {
+                    roomHost.downloadHostFile(
+                            attachment, uri, getContentResolver(), fileTransferListener
+                    );
+                } else if (roomClient != null) {
+                    roomClient.downloadFile(
+                            attachment, uri, getContentResolver()
+                    );
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,12 +160,33 @@ public final class ChatActivity extends BaseActivity implements RoomHost.Listene
         layoutManager = new LinearLayoutManager(this);
         layoutManager.setStackFromEnd(true);
         messageList.setLayoutManager(layoutManager);
-        adapter = new MessageAdapter();
+        adapter = new MessageAdapter(this);
         messageList.setAdapter(adapter);
 
         findViewById(R.id.backButton).setOnClickListener(view -> confirmLeave());
         findViewById(R.id.infoButton).setOnClickListener(view -> showRoomInfo());
         findViewById(R.id.sendButton).setOnClickListener(view -> sendMessage());
+        transferButton = findViewById(R.id.transferButton);
+        transferBadge = findViewById(R.id.transferBadge);
+        transferButton.setOnClickListener(view -> showTransferStatus());
+        fileButton = findViewById(R.id.fileButton);
+        fileButton.setOnClickListener(view -> openFile.launch(new String[]{"*/*"}));
+        fileTransferListener = new RoomHost.FileListener() {
+            @Override
+            public void onProgress(String name, int percent) {
+                onFileProgress(name, percent);
+            }
+
+            @Override
+            public void onFinished(String message) {
+                onFileOperationFinished(message);
+            }
+
+            @Override
+            public void onFailed(String message) {
+                onFileOperationFailed(message);
+            }
+        };
         input.setOnEditorActionListener((view, actionId, event) -> {
             boolean enter = event != null
                     && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
@@ -129,6 +222,7 @@ public final class ChatActivity extends BaseActivity implements RoomHost.Listene
         connected = true;
         progressOverlay.setVisibility(View.GONE);
         online = roomHost.registeredCount();
+        fileButton.setVisibility(roomHost.isFileEnabled() ? View.VISIBLE : View.GONE);
 
         roomHost.addListener(this);
         List<ChatMessage> history = roomHost.getHistory();
@@ -214,6 +308,215 @@ public final class ChatActivity extends BaseActivity implements RoomHost.Listene
     public void onDisconnected(String reason) {
         if (!directHost) {
             showDisconnected(reason);
+        }
+    }
+
+    @Override
+    public void onPasswordRequired() {
+        DialogUtils.passwordInput(
+                this,
+                getString(R.string.room_password_prompt),
+                password -> {
+                    if (roomClient != null) {
+                        roomClient.submitPassword(password);
+                    }
+                }
+        ).show();
+    }
+
+    @Override
+    public void onPasswordRejected(String reason) {
+        Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
+        onPasswordRequired();
+    }
+
+    @Override
+    public void onNameRejected(String reason) {
+        showDisconnected(reason);
+    }
+
+    @Override
+    public void onFileEnabledChanged(boolean enabled) {
+        fileButton.setVisibility(enabled ? View.VISIBLE : View.GONE);
+    }
+
+    @Override
+    public void onFileClicked(ChatMessage.FileAttachment attachment) {
+        if (!connected || attachment == null) {
+            return;
+        }
+        if (isDangerousFile(attachment.name)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.file_warning_title)
+                    .setMessage(getString(R.string.file_warning_message, attachment.name))
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.continue_download, (dialog, which) ->
+                            requestSaveLocation(attachment))
+                    .show();
+        } else {
+            requestSaveLocation(attachment);
+        }
+    }
+
+    private void requestSaveLocation(ChatMessage.FileAttachment attachment) {
+        pendingDownload = attachment;
+        saveFile.launch(attachment.name);
+    }
+
+    private void beginTransfer(String name, boolean uploading) {
+        transferName = name == null || name.isEmpty()
+                ? getString(R.string.file_transfer_preparing) : name;
+        transferUploading = uploading;
+        transferVisible = true;
+        transferActive = true;
+        transferCompleted = false;
+        transferFailed = false;
+        transferPercent = 0;
+        transferHint = getString(R.string.file_transfer_preparing);
+        transferButton.setVisibility(View.VISIBLE);
+        updateTransferBadge();
+        refreshTransferDialog();
+    }
+
+    private void showTransferStatus() {
+        if (!transferVisible) {
+            return;
+        }
+        transferBadge.setVisibility(View.GONE);
+        View content = getLayoutInflater().inflate(R.layout.dialog_file_transfer, null);
+        transferDirectionText = content.findViewById(R.id.transferDirection);
+        transferNameText = content.findViewById(R.id.transferName);
+        transferPercentText = content.findViewById(R.id.transferPercent);
+        transferHintText = content.findViewById(R.id.transferHint);
+
+        transferDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.file_transfer)
+                .setView(content)
+                .setPositiveButton(R.string.close, null)
+                .create();
+        transferDialog.setOnDismissListener(dialog -> {
+            transferDialog = null;
+            transferDirectionText = null;
+            transferNameText = null;
+            transferPercentText = null;
+            transferHintText = null;
+        });
+        transferDialog.show();
+        DialogUtils.applyWindow(transferDialog);
+        refreshTransferDialog();
+    }
+
+    private void refreshTransferDialog() {
+        if (transferDialog == null || transferDirectionText == null) {
+            return;
+        }
+        transferDirectionText.setText(transferUploading
+                ? R.string.file_transfer_upload : R.string.file_transfer_download);
+        transferNameText.setText(transferName);
+        transferPercentText.setText(getString(R.string.file_percent, transferPercent));
+        transferHintText.setText(transferHint);
+    }
+
+    private void updateTransferBadge() {
+        if (transferBadge == null) {
+            return;
+        }
+        boolean show = transferVisible && transferDialog == null;
+        transferBadge.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    @Override
+    public void onFileProgress(String name, int percent) {
+        if (!transferVisible) {
+            beginTransfer(name, transferUploading);
+        }
+        if (name != null && !name.isEmpty()) {
+            transferName = name;
+        }
+        transferActive = true;
+        transferCompleted = false;
+        transferFailed = false;
+        transferPercent = Math.max(0, Math.min(100, percent));
+        transferHint = getString(R.string.file_transfer_progress);
+        transferButton.setVisibility(View.VISIBLE);
+        updateTransferBadge();
+        refreshTransferDialog();
+    }
+
+    @Override
+    public void onFileOperationFinished(String message) {
+        transferActive = false;
+        transferCompleted = true;
+        transferFailed = false;
+        transferPercent = 100;
+        transferHint = message == null || message.isEmpty()
+                ? getString(R.string.file_transfer_complete) : message;
+        transferVisible = true;
+        transferButton.setVisibility(View.VISIBLE);
+        updateTransferBadge();
+        refreshTransferDialog();
+        Toast.makeText(this, transferHint, Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    public void onFileOperationFailed(String message) {
+        transferActive = false;
+        transferCompleted = false;
+        transferFailed = true;
+        transferHint = message == null || message.isEmpty()
+                ? getString(R.string.file_transfer_failed) : message;
+        transferVisible = true;
+        transferButton.setVisibility(View.VISIBLE);
+        updateTransferBadge();
+        refreshTransferDialog();
+        Toast.makeText(this, transferHint, Toast.LENGTH_LONG).show();
+    }
+
+    private String queryDisplayName(Uri uri) {
+        if (uri == null) {
+            return "";
+        }
+        try (Cursor cursor = getContentResolver().query(
+                uri,
+                new String[]{OpenableColumns.DISPLAY_NAME},
+                null,
+                null,
+                null
+        )) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    String value = cursor.getString(index);
+                    if (value != null && !value.isEmpty()) {
+                        return value;
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+        String fallback = uri.getLastPathSegment();
+        return fallback == null ? "" : fallback;
+    }
+
+    private static boolean isDangerousFile(String name) {
+        int dot = name.lastIndexOf('.');
+        if (dot < 0) {
+            return false;
+        }
+        String ext = name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+        switch (ext) {
+            case "exe":
+            case "bat":
+            case "cmd":
+            case "scr":
+            case "msi":
+            case "apk":
+            case "js":
+            case "vbs":
+            case "lnk":
+                return true;
+            default:
+                return false;
         }
     }
 

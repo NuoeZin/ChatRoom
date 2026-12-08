@@ -2,7 +2,10 @@ package com.lanbox.chatroom.ui;
 
 import android.graphics.Color;
 import android.text.SpannableStringBuilder;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.LeadingMarginSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,9 +21,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    public interface Listener {
+        void onFileClicked(ChatMessage.FileAttachment attachment);
+    }
+
     private static final int TYPE_SYSTEM = 0;
     private static final int TYPE_CHAT = 1;
     private final List<ChatMessage> items = new ArrayList<>();
+    private final Listener listener;
+
+    public MessageAdapter(Listener listener) {
+        this.listener = listener;
+    }
 
     public void clear() {
         items.clear();
@@ -60,24 +72,81 @@ public final class MessageAdapter extends RecyclerView.Adapter<RecyclerView.View
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         ChatMessage message = items.get(position);
         if (holder instanceof SystemHolder) {
-            TextRules.setText(((SystemHolder) holder).text, message.text);
+            TextView view = ((SystemHolder) holder).text;
+            SpannableStringBuilder line =
+                    new SpannableStringBuilder(TextRules.display(message.text));
+            applyContinuationIndent(view, line);
+            view.setText(line, TextView.BufferType.SPANNABLE);
         } else if (holder instanceof ChatHolder) {
             ChatHolder chat = (ChatHolder) holder;
+            if (message.type == ChatMessage.Type.FILE && message.attachment != null) {
+                bindFile(chat.text, message);
+                return;
+            }
             String sender = TextRules.stripEmoji(
                     message.sender.isEmpty() ? "访客" : message.sender
             );
             String prefix = sender + ": ";
             SpannableStringBuilder line = new SpannableStringBuilder(prefix);
             line.setSpan(
-                    new ForegroundColorSpan(Color.rgb(180, 200, 220)),
+                    new ForegroundColorSpan(Color.rgb(97, 101, 122)),
                     0,
                     prefix.length(),
                     SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
             );
             line.append(TextRules.stripEmoji(message.text));
+            applyContinuationIndent(chat.text, line);
             TextRules.applySystemFonts(line);
             chat.text.setText(line, TextView.BufferType.SPANNABLE);
+            chat.text.setMovementMethod(null);
         }
+    }
+
+    private void bindFile(TextView view, ChatMessage message) {
+        String sender = TextRules.stripEmoji(
+                message.sender.isEmpty() ? "访客" : message.sender
+        );
+        String fileName = TextRules.stripEmoji(message.attachment.name);
+        SpannableStringBuilder line = new SpannableStringBuilder(
+                sender + ":【文件分享】 " + fileName + " 点击可开始下载"
+        );
+        line.setSpan(
+                new ForegroundColorSpan(Color.rgb(61, 86, 160)),
+                0,
+                line.length(),
+                SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
+        line.setSpan(
+                new ClickableSpan() {
+                    @Override
+                    public void onClick(@NonNull View widget) {
+                        if (listener != null) {
+                            listener.onFileClicked(message.attachment);
+                        }
+                    }
+                },
+                0,
+                line.length(),
+                SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
+        applyContinuationIndent(view, line);
+        TextRules.applySystemFonts(line);
+        view.setText(line, TextView.BufferType.SPANNABLE);
+        view.setMovementMethod(LinkMovementMethod.getInstance());
+    }
+
+    private static void applyContinuationIndent(TextView view, SpannableStringBuilder text) {
+        if (text.length() == 0) {
+            return;
+        }
+        float characterWidth = view.getPaint().measureText("中中");
+        int indent = Math.max(1, Math.round(characterWidth));
+        text.setSpan(
+                new LeadingMarginSpan.Standard(0, indent),
+                0,
+                text.length(),
+                SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
     }
 
     @Override

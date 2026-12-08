@@ -1,9 +1,25 @@
 global.chat_input_blocked = false;
 
-// 离开聊天室时清理网络连接、消息列表和输入框实例
 if (socket != noone) {
     network_destroy(socket);
     socket = noone;
+}
+
+if (upload_socket != noone) {
+    network_destroy(upload_socket);
+    upload_socket = noone;
+}
+if (download_socket != noone) {
+    network_destroy(download_socket);
+    download_socket = noone;
+}
+if (upload_buffer != noone && buffer_exists(upload_buffer)) {
+    buffer_delete(upload_buffer);
+    upload_buffer = noone;
+}
+if (download_buffer != noone && buffer_exists(download_buffer)) {
+    buffer_delete(download_buffer);
+    download_buffer = noone;
 }
 
 if (ds_exists(Talkstr_list, ds_type_list)) {

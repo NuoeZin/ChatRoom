@@ -1,5 +1,4 @@
 
-/// @param string
 function format_nowrap(s) {
 	
 	var r = string_replace_all(s, "\n", "");
@@ -10,7 +9,6 @@ function format_nowrap(s) {
 
 }
 
-/// @param string
 function format_newline(s) {
 	
 	var r = string_replace_all(s, "\r", "");
@@ -20,7 +18,6 @@ function format_newline(s) {
 
 }
 
-/// @param array
 function lines_to_text(a) {
 	
 	var t = a[0],
@@ -36,7 +33,6 @@ function lines_to_text(a) {
 
 }
 
-/// @param string
 function text_to_lines(s) {
 
 	var a = [],
@@ -54,15 +50,6 @@ function text_to_lines(s) {
 
 }
 
-/// @param x
-/// @param y
-/// @param width
-/// @param height
-/// @param initial_text
-/// @param placeholder
-/// @param max_length
-/// @param nowrap
-/// @param adaptive_width
 function textbox_create(x, y, w, h, n, p, m, b, a) {
 
 	var i = instance_create_depth(0, 0, depth - 1, textbox);
@@ -83,11 +70,6 @@ function textbox_create(x, y, w, h, n, p, m, b, a) {
 
 }
 
-/// @param instance
-/// @param font_index
-/// @param font_color
-/// @param line_height
-/// @param y_resive
 function textbox_set_font(i, f, c, l, r) {
 
 	with (i) {
@@ -100,10 +82,6 @@ function textbox_set_font(i, f, c, l, r) {
 
 }
 
-/// @param instance
-/// @param x
-/// @param y
-/// @param offset?
 function textbox_set_position(i, x, y, o) {
 
 	with (i) {
@@ -119,7 +97,6 @@ function textbox_set_position(i, x, y, o) {
 
 }
 
-/// @param instance
 function textbox_return(i) {
 	
 	var tx = "";
@@ -132,8 +109,6 @@ function textbox_return(i) {
 
 }
 	
-/// @param current_line
-/// @param cursor
 function textbox_records_add(l, c) {
 		
 	var hr = curt.hr,
@@ -151,8 +126,6 @@ function textbox_records_add(l, c) {
 
 }
 
-/// @param current_line
-/// @param cursor
 function textbox_records_rec(l, c) {
 	
 	var li = curt.hr[curt.cr];
@@ -161,7 +134,6 @@ function textbox_records_rec(l, c) {
 
 }
 
-/// @param change
 function textbox_records_set(c) {
 	
 	var hr = curt.hr,
@@ -204,7 +176,6 @@ function textbox_refresh_surface() {
 		dw = draw.dw,
 		dh = draw.dh - lh;
 		
-	// Update y-offset.
 	if (curt.mu) {
 		var oy = draw.oy,
 			ch = cl * lh,
@@ -218,7 +189,6 @@ function textbox_refresh_surface() {
 		dw -= draw.sw;
 	}
 
-	// Update x-offset.
 	if (!curt.aw) {
 		draw_set_font(draw.ft);
 		var ox = draw.ox,
@@ -271,7 +241,6 @@ function textbox_max_length() {
 
 }
 
-/// @param string
 function textbox_insert_string(s) {
 		
 	if (curt.se > -1) textbox_delete_string(false);
@@ -331,7 +300,6 @@ function textbox_insert_string(s) {
 
 }
 
-/// @param delete_key?
 function textbox_delete_string(d) {
 
 	var li = curt.li,
@@ -452,10 +420,6 @@ function textbox_break_line() {
 
 }
 
-/// @param start_line
-/// @param count
-/// @param length
-/// @param \n_length
 function textbox_break_lines(i, c, l = 0, n = 0) {
 	
 	var dw = draw.dw - draw.sw,
@@ -522,8 +486,6 @@ function textbox_break_lines(i, c, l = 0, n = 0) {
 
 }
 
-/// @param string
-/// @param start_line
 function textbox_close_lines(s, i) {
 
 	var lb = curt.lb,
@@ -548,7 +510,6 @@ function textbox_close_lines(s, i) {
 
 }
 
-/// @param change
 function textbox_check_hinput(c) {
 
 	var li = curt.li,
@@ -576,7 +537,6 @@ function textbox_check_hinput(c) {
 
 }
 
-/// @param change
 function textbox_check_vinput(c) {
 
 	var cl = curt.cl,
@@ -607,7 +567,6 @@ function textbox_check_vinput(c) {
 
 }
 
-/// @param select?
 function textbox_check_minput(s) {
 
 	draw_set_font(draw.ft);
@@ -676,9 +635,6 @@ function textbox_check_minput(s) {
 
 }
 
-/// @param change
-/// @param select?
-/// @param vertical?
 function textbox_update_cursor(c, s, v) {
 	
 	if (s) {

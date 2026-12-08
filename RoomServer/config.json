@@ -4,5 +4,12 @@
   "broadcast_port": 6511,
   "broadcast_enabled": true,
   "interval": 1.0,
-  "max_users": 0
+  "max_users": 0,
+  "room_password": "",
+  "file_enabled": true,
+  "max_file_mb": 10,
+  "room_quota_mb": 100,
+  "file_ttl_min": 30,
+  "max_files": 20,
+  "message_log_enabled": true
 }

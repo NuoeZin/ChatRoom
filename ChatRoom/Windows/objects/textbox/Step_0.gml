@@ -99,7 +99,6 @@ var input_en = keyboard_check_pressed(vk_enter),
 		var mc = input_mu - input_md;
 		if (mc != 0) {
 			if (curt.mu) {
-				// Update y-offset.
 				var lh = draw.lh,
 					oy = draw.oy - lh * mc,
 					mh = curt.ls * lh - dh;
@@ -107,7 +106,6 @@ var input_en = keyboard_check_pressed(vk_enter),
 				else oy = clamp(oy, 0, mh);
 				draw.oy = oy;
 			} else {
-				// Update x-offset.
 				draw_set_font(draw.ft);
 				var ox = draw.ox - draw.lh * mc,
 					mw = string_width(curt.li[0]) - dw;
@@ -124,6 +122,16 @@ var input_en = keyboard_check_pressed(vk_enter),
 #endregion
 
 if (curt.fo) {
+	if (input_en && submit_owner != noone && instance_exists(submit_owner)) {
+		var _pending_text = string_replace_all(
+			string_replace_all(keyboard_string, "\r", ""), "\n", ""
+		);
+		keyboard_string = "";
+		if (_pending_text != "") textbox_insert_string(_pending_text);
+		var _owner = submit_owner;
+		with (_owner) send_chat_message();
+		return;
+	}
 	
 		input_ho = keyboard_check_pressed(vk_home);
 		input_ed = keyboard_check_pressed(vk_end);
@@ -253,7 +261,6 @@ if (curt.fo) {
 	
 		if (input_ct) {
 
-			// Select all string.
 			if (input_na) {
 				var ls = curt.ls - 1,
 					le = string_length(curt.li[ls]);
@@ -266,33 +273,28 @@ if (curt.fo) {
 				return;
 			}
 			
-			// Copy string.
 			if (input_nc) {
 				textbox_copy_string();
 				return;
 			}
 			
-			// Cut string.
 			if (input_nx) {
 				textbox_copy_string();
 				textbox_delete_string(false);
 				return;
 			}
 
-			// Paste string.
 			if (input_nv) {
 				var cl = clipboard_has_text() ? clipboard_get_text() : global.clipboard;
 				if (cl != "") textbox_insert_string(cl);
 				return;
 			}
 			
-			// Undo.
 			if (input_nz) {
 				textbox_records_set(-1);
 				return;
 			}
 			
-			// Redo.
 			if (input_ny) {
 				textbox_records_set(1);
 				return;
@@ -304,7 +306,6 @@ if (curt.fo) {
 	
 	#region others
 	
-		// Go to the beginning.
 		if (input_ho) {
 			if (input_sh) {
 				curt.sl = curt.cl;
@@ -316,7 +317,6 @@ if (curt.fo) {
 			return;
 		}
 			
-		// Go to the end.
 		if (input_ed) {
 			if (input_sh) {
 				curt.sl = curt.cl;

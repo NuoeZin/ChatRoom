@@ -1,8 +1,3 @@
-/// @function string_limit(str, max_length)
-/// @description 限制字符串长度，超出部分用...表示
-/// @param str 原始字符串
-/// @param max_length 最大长度
-
 function string_limit(str, max_length) {
     if (!is_string(str)) return "";
     

@@ -13,8 +13,13 @@ options.ini
 .gm_build_cache/
 .gm_build_temp/
 .gm_build_user/
+ChatRoom/Windows/cache/
 output/
 *.yyz
+
+# Local design references and font backups
+/风格模板/
+/ChatRoom v2.4版本 安全修改与文件分享设计建议.txt
 
 # Local verification artifacts
 ChatRoom_of_Android/build/screen-*.png

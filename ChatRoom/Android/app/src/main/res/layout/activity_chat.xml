@@ -5,17 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
+    <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="centerCrop"
-        android:src="@drawable/bg_chatroom" />
+        android:background="@color/paper_deep" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#8A0B1220" />
+        android:background="@android:color/transparent" />
 
     <LinearLayout
         android:id="@+id/content"
@@ -25,7 +23,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="@dimen/toolbar_height"
             android:background="@drawable/bg_header"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -54,10 +52,35 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:textColor="@color/text_on_dark"
+                    android:textColor="@color/bar_fg"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="2dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/transferButton"
+                    style="@style/Widget.ChatRoom.IconButton"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:contentDescription="@string/file_transfer"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_transfer" />
+
+                <View
+                    android:id="@+id/transferBadge"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_transfer_badge"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/infoButton"
@@ -109,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_input_bar"
+                android:background="@android:color/transparent"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="6dp">
@@ -119,23 +142,45 @@
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_weight="1"
-                    android:background="@android:color/transparent"
+                    android:background="@drawable/bg_input_bar"
                     android:hint="@string/chat_hint"
                     android:imeOptions="actionSend"
-                    android:inputType="textCapSentences|textMultiLine"
+                    android:inputType="textCapSentences"
                     android:maxLines="4"
                     android:paddingStart="12dp"
-                    android:paddingEnd="8dp"
+                    android:paddingEnd="12dp"
                     android:singleLine="true"
+                    android:scrollHorizontally="true"
                     android:textColor="@color/text_on_dark"
                     android:textColorHint="@color/text_muted_dark"
                     android:textSize="15sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fileButton"
+                    style="@style/Widget.ChatRoom.Button.Inline"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@string/send_file"
+                    android:gravity="center"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="25sp"
+                    android:visibility="gone"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/sendButton"
                     style="@style/Widget.ChatRoom.Button.Primary"
                     android:layout_width="62dp"
                     android:layout_height="48dp"
+                    android:layout_marginStart="6dp"
                     android:minWidth="62dp"
                     android:padding="0dp"
                     android:text="@string/send"
@@ -152,7 +197,7 @@
         android:id="@+id/progressOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#C40B1220"
+        android:background="#CCE0E1D8"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
@@ -178,7 +223,7 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="@string/connecting"
-                android:textColor="@color/text_on_dark"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
         </LinearLayout>
     </FrameLayout>

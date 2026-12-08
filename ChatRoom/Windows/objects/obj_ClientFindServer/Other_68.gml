@@ -11,7 +11,6 @@ if (!buffer_exists(buff)) exit;
 var bsize = buffer_get_size(buff);
 if (bsize <= 0) exit;
 
-// 在真实缓冲区内查找 \0；找不到就忽略，绝不越界读取
 var has_null = false;
 for (var i = 0; i < bsize; i++) {
     if (buffer_peek(buff, i, buffer_u8) == 0) {
@@ -71,7 +70,6 @@ if (server_id != "") {
 var index = ds_list_find_index(server_list, key);
 
 if (index < 0) {
-    // 新服务器
     ds_list_add(server_list, key);
     ds_list_add(server_names, server_name);
     ds_map_add(server_ip_map, key, ip);
@@ -79,10 +77,8 @@ if (index < 0) {
     ds_map_add(server_player_counts, key, player_count);
     ds_map_add(server_last_seen, key, current_time);
 
-    // 新房间加入后立即按拼音/字母排序
     sort_room_list();
 } else {
-    // 已存在的服务器：更新名称、人数和活跃时间
     ds_list_delete(server_names, index);
     ds_list_insert(server_names, index, server_name);
 

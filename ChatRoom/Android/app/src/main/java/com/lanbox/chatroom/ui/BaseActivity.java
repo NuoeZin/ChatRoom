@@ -11,6 +11,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.lanbox.chatroom.net.AppSettings;
 
 public abstract class BaseActivity extends AppCompatActivity {
     @Override
@@ -19,9 +20,19 @@ public abstract class BaseActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        TextRules.setFontMode(AppSettings.FONT_SYSTEM);
     }
 
     protected void applyInsets(int contentId, boolean lightStatusIcons) {
+        applyInsetsInternal(contentId, lightStatusIcons, true);
+    }
+
+    protected void applyInsetsFixedBottom(int contentId, boolean lightStatusIcons) {
+        applyInsetsInternal(contentId, lightStatusIcons, false);
+    }
+
+    private void applyInsetsInternal(int contentId, boolean lightStatusIcons,
+                                     boolean handleIme) {
         View content = findViewById(contentId);
         if (content == null) {
             return;
@@ -34,7 +45,8 @@ public abstract class BaseActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
             Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            int bottom = handleIme ? Math.max(bars.bottom, ime.bottom) : bars.bottom;
+            view.setPadding(bars.left, bars.top, bars.right, bottom);
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(content);
@@ -47,5 +59,15 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (content != null) {
             TextRules.installTree(content);
         }
+    }
+
+    @Override
+    protected void onResume() {
+        TextRules.setFontMode(AppSettings.FONT_SYSTEM);
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            TextRules.refreshFontTree(content);
+        }
+        super.onResume();
     }
 }

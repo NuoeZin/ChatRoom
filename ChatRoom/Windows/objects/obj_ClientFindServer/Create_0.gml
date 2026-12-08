@@ -14,10 +14,8 @@ stop_listening = function() {
     }
 };
 
-// 确保字体已就绪（SimHei 会在需要时按需加载）
 ui_ensure_fonts();
 
-// 兜底：加入房间前设置的昵称
 if (!variable_global_exists("client_pending_name")) {
     global.client_pending_name = "";
 }
@@ -37,7 +35,6 @@ if (!variable_global_exists("chat_input_blocked")) {
     global.chat_input_blocked = false;
 }
 
-// ===== 房间列表布局 =====
 list_x = 20;
 list_y = 40;
 list_width = 600;
@@ -47,7 +44,6 @@ list_item_height = 56;             // 每个房间项高度
 list_visible_rows = max(1, floor(list_height / list_item_height));  // 6 行
 list_scroll_row = 0;               // 以“行”为单位滚动，整行滚动可避免文字溢出
 
-// ===== 列表刷新 =====
 refresh_stale_ms = 6000;           // 超过 6 秒没收到广播视为过期
 auto_refresh_interval = 20000;     // 每 20 秒自动刷新
 last_refresh_time = current_time;
@@ -57,7 +53,6 @@ refresh_room_list = function(show_flash) {
     var now = current_time;
     var count = ds_list_size(server_list);
 
-    // 1. 先移除近期没有广播的失效卡片
     for (var i = count - 1; i >= 0; i--) {
         var cur_key = server_list[| i];
         var has_seen = ds_map_exists(server_last_seen, cur_key);
@@ -73,7 +68,6 @@ refresh_room_list = function(show_flash) {
         }
     }
 
-    // 2. 快照剩余有效卡片
     var valid_keys = [];
     var valid_names = [];
     var valid_counts = [];
@@ -92,7 +86,6 @@ refresh_room_list = function(show_flash) {
         array_push(valid_ports, ds_map_exists(server_port_map, snap_key) ? ds_map_find_value(server_port_map, snap_key) : 6510);
     }
 
-    // 3. 清空数据，准备重新绘制卡片列表
     ds_list_clear(server_list);
     ds_list_clear(server_names);
     ds_map_clear(server_player_counts);
@@ -100,7 +93,6 @@ refresh_room_list = function(show_flash) {
     ds_map_clear(server_ip_map);
     ds_map_clear(server_port_map);
 
-    // 4. 重新加入有效卡片
     for (var k = 0; k < array_length(valid_keys); k++) {
         var re_key = valid_keys[k];
         ds_list_add(server_list, re_key);
@@ -111,10 +103,8 @@ refresh_room_list = function(show_flash) {
         ds_map_add(server_port_map, re_key, valid_ports[k]);
     }
 
-    // 4.5 按拼音/字母排序后再绘制
     sort_room_list();
 
-    // 5. 手动刷新回到顶部；自动刷新保持当前位置
     if (show_flash) {
         list_scroll_row = 0;
         refresh_flash_until = now + 1200;
@@ -145,7 +135,6 @@ sort_room_list = function() {
         });
     }
 
-    // 按拼音/字母升序做插入排序（从上到下）
     for (var b = 1; b < n; b++) {
         var item = items[b];
         var j = b - 1;
@@ -186,13 +175,11 @@ sort_room_list = function() {
     list_scroll_row = clamp(list_scroll_row, 0, max_row);
 };
 
-// ===== 右侧连接按钮 =====
 btn_width = 84;
 btn_height = 34;
 btn_margin = 14;                   // 按钮距列表右边缘
 btn_radius = 6;
 
-// ===== 加入房间前的昵称弹窗 =====
 join_name_active = false;
 join_name_text = "";
 join_name_error = "";
@@ -200,13 +187,11 @@ join_name_target_ip = "";
 join_name_target_port = 6510;
 join_name_max_length = 15;
 
-// ===== 手动连接 IP 弹窗（游戏内弹窗）=====
 manual_ip_active = false;
 manual_ip_text = "";
 manual_ip_error = "";
 manual_ip_max_length = 64;
 
-// ===== 连接前连通性检查 =====
 join_checking = false;
 join_check_started = false;
 join_check_socket = noone;
@@ -230,7 +215,6 @@ start_join_check = function() {
     if (result < 0) {
         fail_join_check("无法连接到该房间，请重试");
     } else {
-        // network_connect_raw 是同步的：返回 >= 0 表示已经连通
         network_destroy(join_check_socket);
         join_check_socket = noone;
         join_checking = false;
@@ -250,8 +234,6 @@ fail_join_check = function(message) {
     join_name_error = message;
 };
 
-// ===== 预创建字体（避免每帧 font_add 造成内存泄漏） =====
-// ===== 过期服务器清理 =====
 server_last_seen = ds_map_create();  // 存储服务器最后出现时间
 last_cleanup_time = current_time;    // 上次清理时间
 cleanup_interval = 30000;            // 清理间隔：30 秒

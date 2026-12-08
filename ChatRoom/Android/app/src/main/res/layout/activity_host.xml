@@ -5,17 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
+    <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="centerCrop"
-        android:src="@drawable/bg_chatroom" />
+        android:background="@color/paper_deep" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#3D0B1220" />
+        android:background="@android:color/transparent" />
 
     <LinearLayout
         android:id="@+id/content"
@@ -48,7 +46,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_on_dark"
+                android:textColor="@color/bar_fg"
                 android:textSize="20sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -58,11 +56,11 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:background="@color/navy_card"
-            app:tabGravity="fill"
+            app:tabGravity="start"
             app:tabIndicatorColor="@color/brand_blue_light"
-            app:tabIndicatorFullWidth="true"
+            app:tabIndicatorFullWidth="false"
             app:tabIndicatorHeight="3dp"
-            app:tabMode="fixed"
+            app:tabMode="scrollable"
             app:tabRippleColor="@color/brand_blue_dark"
             app:tabSelectedTextColor="@color/text_on_dark"
             app:tabTextAppearance="@style/TextAppearance.ChatRoom.Tab"

@@ -42,17 +42,14 @@ public final class JoinActivity extends BaseActivity {
         list.setAdapter(adapter);
 
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
-        findViewById(R.id.refreshButton).setOnClickListener(view -> restartDiscovery());
+        findViewById(R.id.refreshButton).setOnClickListener(view -> restartDiscovery(true));
         findViewById(R.id.manualButton).setOnClickListener(view -> showManualDialog());
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        if (discovery == null) {
-            discovery = new RoomDiscovery(this, this::showRooms);
-            discovery.start();
-        }
+        restartDiscovery(false);
     }
 
     @Override
@@ -61,14 +58,16 @@ public final class JoinActivity extends BaseActivity {
         super.onStop();
     }
 
-    private void restartDiscovery() {
+    private void restartDiscovery(boolean showToast) {
         stopDiscovery();
         adapter.submit(java.util.Collections.emptyList());
         emptyState.setVisibility(View.VISIBLE);
         roomCount.setText(getString(R.string.found_rooms, 0));
         discovery = new RoomDiscovery(this, this::showRooms);
         discovery.start();
-        Toast.makeText(this, R.string.refreshed, Toast.LENGTH_SHORT).show();
+        if (showToast) {
+            Toast.makeText(this, R.string.refreshed, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void stopDiscovery() {

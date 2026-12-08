@@ -1,195 +1,222 @@
-// 统一使用中文字体，避免继承到不含中文的默认字体
 draw_set_font(font1);
 
-// ===== 背景 =====
-if (sprite_exists(Sprite2)) {
-    var bg_width = sprite_get_width(Sprite2);
-    var bg_height = sprite_get_height(Sprite2);
-    draw_sprite_ext(Sprite2, 0, 0, 0, room_width / bg_width, room_height / bg_height, 0, c_white, 1);
-} else {
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-}
-
-// ===== 房间命名弹窗 =====
 if (naming_active) {
-    var _rects = ui_name_dialog_rects();
-    var _ok_hover = point_in_rectangle(mouse_x, mouse_y,
-        _rects.ok[0], _rects.ok[1], _rects.ok[2], _rects.ok[3]);
-    var _cancel_hover = point_in_rectangle(mouse_x, mouse_y,
-        _rects.cancel[0], _rects.cancel[1], _rects.cancel[2], _rects.cancel[3]);
+    draw_set_color(ui_paper_deep());
+    draw_rectangle(0, 0, 640, 400, false);
+    var naming_rects = ui_name_dialog_rects();
+    var naming_ok = point_in_rectangle(mouse_x, mouse_y,
+        naming_rects.ok[0], naming_rects.ok[1],
+        naming_rects.ok[2], naming_rects.ok[3]);
+    var naming_cancel = point_in_rectangle(mouse_x, mouse_y,
+        naming_rects.cancel[0], naming_rects.cancel[1],
+        naming_rects.cancel[2], naming_rects.cancel[3]);
     draw_ui_name_dialog("创建聊天室", "请为聊天室取一个名称（不能为空）",
-                        name_text, name_error, _ok_hover, _cancel_hover);
+        name_text, name_error, naming_ok, naming_cancel);
     exit;
 }
 
-// ===== 在线人数 / 运行时间 =====
-var user_count = min(ds_list_size(ip_list), ds_list_size(name_list));
+draw_set_color(ui_paper_deep());
+draw_rectangle(0, 0, room_width, room_height, false);
+var modal_block = naming_active || room_modal != 0 || room_closing;
+draw_set_color(ui_bar());
+draw_rectangle(0, 0, room_width, ui_title_bar_height(), false);
+var back_rect = ui_back_rect();
+var back_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+    back_rect[0], back_rect[1], back_rect[2], back_rect[3]);
+draw_ui_back_button(back_hover);
 
+var member_rows = [];
+for (var member_i = 0; member_i < ds_list_size(name_list); member_i++) {
+    if (name_list[| member_i] != "") {
+        array_push(member_rows, [name_list[| member_i], ip_list[| member_i]]);
+    }
+}
+var user_count = array_length(member_rows);
 var uptime_seconds = (current_time - room_start_time) / 1000;
-var uptime_hours = floor(uptime_seconds / 3600);
-var uptime_minutes = floor((uptime_seconds % 3600) / 60);
-var uptime_secs = floor(uptime_seconds % 60);
-var uptime_str = string_format(uptime_hours, 2, 0) + "h:" +
-                 string_format(uptime_minutes, 2, 0) + "m:" +
-                 string_format(uptime_secs, 2, 0) + "s";
+var uptime_str =
+    string_format(floor(uptime_seconds / 3600), 2, 0) + ":"
+    + string_format(floor((uptime_seconds % 3600) / 60), 2, 0) + ":"
+    + string_format(floor(uptime_seconds % 60), 2, 0);
 
-// 左上角：聊天室名称
-draw_set_color(c_white);
+draw_set_color(ui_paper());
 draw_set_halign(fa_left);
-draw_text_mixed(10, 10, "聊天室名称: " + servername, font_mc, font1, 20);
-
-// 右上角：状态信息
-var status_x = room_width - 10;
-draw_set_color(make_color_rgb(200, 220, 255));
+draw_text_mixed(44, 10, servername, font_mc, font1, 20);
+draw_set_color(ui_bar_sub());
 draw_set_halign(fa_right);
-draw_text_mixed(status_x, 10, "在线人数: " + string(user_count) + "人", font_mc, font1, 20);
-draw_text_mixed(status_x, 25, "已开启时间: " + uptime_str, font_mc, font1, 20);
-draw_set_halign(fa_left);
+draw_text_mixed(626, 10, "ONLINE " + string(user_count), font_mc, font1, 18);
 
-// ===== 主内容区域 =====
-var content_x = 10;
-var content_y = 80;
-var content_width = room_width - 20;
-var content_height = room_height - 140;
-
-draw_set_color(make_color_rgb(30, 35, 45));
-draw_set_alpha(0.6);
-draw_rectangle(content_x, content_y,
-               content_x + content_width, content_y + content_height, true);
-draw_set_alpha(1.0);
-
-draw_set_color(make_color_rgb(60, 70, 90));
-draw_rectangle(content_x, content_y,
-               content_x + content_width, content_y + content_height, false);
-
-// ===== 布局参数 =====
-var title_y = content_y + 10;                       // 90
-var rows_start_y = title_y + 30;                    // 120（表头）
-var data_start_y = rows_start_y + 30;               // 150（数据行）
-var rows_end_y = content_y + content_height - 20;   // 320
-var row_spacing = 24;
-var visible_rows = max(1, floor((rows_end_y - data_start_y) / row_spacing));  // 7
-var max_row = max(0, user_count - visible_rows);
-
-member_scroll_row = clamp(member_scroll_row, 0, max_row);
-
-// ===== 标题 =====
-draw_set_color(make_color_rgb(220, 230, 255));
-draw_set_halign(fa_left);
-draw_text_mixed(content_x + 15, title_y, "在线用户列表 (" + string(user_count) + "人)", font_mc, font1, 20);
-
-draw_set_color(make_color_rgb(80, 100, 130));
-draw_line(content_x + 10, title_y + 20,
-          content_x + content_width - 10, title_y + 20);
-
-if (user_count > 0) {
-    // ===== 表头 =====
-    draw_set_color(make_color_rgb(60, 75, 100));
-    draw_set_alpha(0.7);
-    draw_rectangle(content_x + 10, rows_start_y - 5,
-                   content_x + content_width - 10, rows_start_y + 25, false);
-    draw_set_alpha(1.0);
-
-    draw_set_color(make_color_rgb(180, 200, 240));
-    draw_text_mixed(content_x + 20, rows_start_y + 5, "序号", font_mc, font1, 20);
-    draw_text_mixed(content_x + 70, rows_start_y + 5, "用户名", font_mc, font1, 20);
-    draw_text_mixed(content_x + 360, rows_start_y + 5, "IP地址", font_mc, font1, 20);
-
-    draw_set_color(make_color_rgb(80, 100, 130));
-    draw_line(content_x + 10, rows_start_y + 25,
-              content_x + content_width - 10, rows_start_y + 25);
-
-    // 数据区背景
-    draw_set_color(make_color_rgb(25, 30, 40));
-    draw_set_alpha(0.5);
-    draw_rectangle(content_x + 10, data_start_y - 4,
-                   content_x + content_width - 10, rows_end_y, false);
-    draw_set_alpha(1.0);
-
-    // ===== 绘制可见成员行 =====
-    for (var i = 0; i < visible_rows; i++) {
-        var idx = member_scroll_row + i;
-        if (idx >= user_count) break;
-
-        var y_position = data_start_y + i * row_spacing;
-        var ip_address = ip_list[| idx];
-        var user_name = name_list[| idx];
-
-        // 交替行背景色
-        draw_set_alpha(0.4);
-        if (idx % 2 == 0) {
-            draw_set_color(make_color_rgb(40, 50, 65));
-        } else {
-            draw_set_color(make_color_rgb(35, 45, 60));
-        }
-        draw_rectangle(content_x + 12, y_position - 3,
-                       content_x + content_width - 12, y_position + row_spacing - 8, false);
-        draw_set_alpha(1.0);
-
-        // 序号
-        draw_set_color(make_color_rgb(180, 200, 220));
-        draw_text_mixed(content_x + 20, y_position + 3, "#" + string(idx + 1), font_mc, font1, 20);
-
-        // 用户名（限制显示长度）
-        var display_name = user_name;
-        if (display_name == "") {
-            display_name = "(加入中...)";
-        } else if (string_length(display_name) > 15) {
-            display_name = string_copy(display_name, 1, 15) + "...";
-        }
-        draw_set_color(make_color_rgb(220, 240, 255));
-        draw_text_mixed(content_x + 70, y_position + 3, display_name, font_mc, font1, 20);
-
-        // IP 地址
-        draw_set_color(make_color_rgb(180, 200, 240));
-        draw_text_mixed(content_x + 360, y_position + 3, ip_address, font_mc, font1, 20);
-    }
-
-    // ===== 滚动条 =====
-    if (max_row > 0) {
-        var sb_x = content_x + content_width - 5;
-        var sb_top = data_start_y;
-        var sb_bottom = rows_end_y;
-        var sb_h = sb_bottom - sb_top;
-        var thumb_h = max(24, sb_h * visible_rows / user_count);
-        var thumb_y = sb_top + (sb_h - thumb_h) * (member_scroll_row / max_row);
-
-        draw_set_color(make_color_rgb(50, 50, 62));
-        draw_set_alpha(0.6);
-        draw_rectangle(sb_x, sb_top, sb_x + 4, sb_bottom, false);
-        draw_set_alpha(1.0);
-
-        draw_set_color(make_color_rgb(125, 125, 155));
-        draw_rectangle(sb_x, thumb_y, sb_x + 4, thumb_y + thumb_h, false);
-    }
-} else {
-    draw_set_color(make_color_rgb(150, 170, 190));
+var room_tabs = [
+    [room_info_tab_rect, "房间信息"],
+    [room_members_tab_rect, "成员列表"]
+];
+for (var tab_i = 0; tab_i < 2; tab_i++) {
+    var tr = room_tabs[tab_i][0];
+    var selected = room_tab == tab_i;
+    var hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+        tr[0], tr[1], tr[2], tr[3]);
+    draw_set_color(selected ? ui_accent() : (hover ? ui_hover() : ui_paper()));
+    draw_rectangle(tr[0], tr[1], tr[2], tr[3], false);
+    draw_set_color(selected ? ui_accent_dark() : ui_line());
+    draw_rectangle(tr[0], tr[1], tr[2], tr[3], true);
+    draw_set_color(selected ? ui_paper() : ui_ink());
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_text_mixed(content_x + content_width / 2,
-                    content_y + content_height / 2,
-                    "当前没有任何人在线", font_mc, font1, 20);
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
+    draw_text_mixed((tr[0] + tr[2]) * 0.5, (tr[1] + tr[3]) * 0.5,
+        room_tabs[tab_i][1], font_mc, font1, 20);
 }
 
-// ===== 底部状态栏 =====
-var statusbar_y = room_height - 25;
-draw_set_color(make_color_rgb(50, 60, 75));
-draw_set_alpha(0.8);
-draw_rectangle(0, statusbar_y, room_width, room_height, false);
-draw_set_alpha(1.0);
-
-draw_set_color(make_color_rgb(180, 200, 220));
-draw_set_halign(fa_left);
-draw_text_mixed(10, statusbar_y + 5, "房主连接到自己的聊天室请输入: localhost 或 127.0.0.1", font_mc, font1, 20);
-
-draw_set_halign(fa_right);
-draw_text_mixed(room_width - 10, statusbar_y + 5, "按ESC关房", font_mc, font1, 20);
-
-// ===== 恢复默认状态 =====
-draw_set_color(c_white);
+draw_set_color(ui_paper());
+draw_rectangle(10, 114, 630, 338, false);
+draw_set_color(ui_line());
+draw_rectangle(10, 114, 630, 338, true);
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
-draw_set_alpha(1.0);
+
+if (room_tab == 0) {
+    draw_set_color(ui_accent());
+    draw_text_mixed(28, 128, "房间概况", font_mc, font1, 20);
+    draw_set_halign(fa_right);
+    draw_set_color(ui_muted());
+    draw_text_mixed(612, 128, "运行时间 " + uptime_str, font_mc, font1, 18);
+    draw_set_halign(fa_left);
+    draw_set_color(ui_line());
+    draw_line(28, 154, 612, 154);
+
+    var row_y = 170;
+    var gap = 28;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, row_y, "房间名称", font_mc, font1, 20);
+    draw_set_color(ui_ink());
+    draw_text_mixed(142, row_y, servername, font_mc, font1, 20);
+
+    row_y += gap;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, row_y, "房间标识", font_mc, font1, 20);
+    draw_set_color(ui_ink());
+    draw_text_mixed(142, row_y, room_id, font_mc, font1, 20);
+
+    row_y += gap;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, row_y, "本机连接", font_mc, font1, 20);
+    draw_set_color(ui_ink());
+    draw_text_mixed(142, row_y, "127.0.0.1:6510", font_mc, font1, 20);
+
+    row_y += gap;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, row_y, "当前在线", font_mc, font1, 20);
+    draw_set_color(ui_ink());
+    draw_text_mixed(142, row_y, string(user_count) + " 人", font_mc, font1, 20);
+
+    row_y += gap;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, row_y, "文件功能", font_mc, font1, 20);
+    draw_set_color(global.settings_file_enabled ? ui_accent() : ui_muted());
+    draw_text_mixed(142, row_y,
+        global.settings_file_enabled ? "已开启" : "已关闭", font_mc, font1, 20);
+
+    row_y += gap;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, row_y, "运行状态", font_mc, font1, 20);
+    draw_set_color(ui_accent());
+    draw_text_mixed(142, row_y, "房间已开启", font_mc, font1, 20);
+
+} else {
+    draw_set_color(ui_accent());
+    draw_text_mixed(28, 128, "在线成员 / " + string(user_count), font_mc, font1, 20);
+    draw_set_color(ui_line());
+    draw_line(28, 154, 612, 154);
+
+    var table_y = 166;
+    draw_set_color(ui_muted());
+    draw_text_mixed(28, table_y, "序号", font_mc, font1, 18);
+    draw_text_mixed(88, table_y, "用户名", font_mc, font1, 18);
+    draw_text_mixed(300, table_y, "IP地址", font_mc, font1, 18);
+    draw_set_color(ui_line());
+    draw_line(28, table_y + 24, 612, table_y + 24);
+
+    var visible_rows = 6;
+    var max_row = max(0, user_count - visible_rows);
+    member_scroll_row = clamp(member_scroll_row, 0, max_row);
+    for (var row_i = 0; row_i < visible_rows; row_i++) {
+        var member_idx = member_scroll_row + row_i;
+        if (member_idx >= user_count) break;
+        var roster_y = table_y + 36 + row_i * 24;
+        if (row_i % 2 == 0) {
+            draw_set_color(ui_field());
+            draw_rectangle(26, roster_y - 3, 614, roster_y + 17, false);
+        }
+        draw_set_color(ui_muted());
+        draw_text_mixed(28, roster_y, "#" + string(member_idx + 1), font_mc, font1, 18);
+        draw_set_color(ui_ink());
+        draw_text_mixed(88, roster_y, member_rows[member_idx][0], font_mc, font1, 18);
+        draw_set_color(ui_muted());
+        draw_text_mixed(300, roster_y, member_rows[member_idx][1], font_mc, font1, 18);
+    }
+    if (user_count == 0) {
+        draw_set_color(ui_muted());
+        draw_set_halign(fa_center);
+        draw_text_mixed(320, 230, "等待其他设备加入", font_mc, font1, 20);
+        draw_set_halign(fa_left);
+    }
+}
+
+var join_disabled = host_window_count > 0 || host_window_launch_pending;
+var join_hover = !modal_block && !join_disabled && point_in_rectangle(mouse_x, mouse_y,
+    join_room_rect[0], join_room_rect[1],
+    join_room_rect[2], join_room_rect[3]);
+draw_ui_button(join_room_rect[0], join_room_rect[1],
+    join_room_rect[2], join_room_rect[3],
+    join_disabled ? "聊天窗口已打开" : "加入房间",
+    join_hover, join_disabled ? 185 : 113,
+    join_disabled ? 178 : 134, join_disabled ? 162 : 195);
+
+var close_hover = !modal_block && point_in_rectangle(mouse_x, mouse_y,
+    close_room_rect[0], close_room_rect[1],
+    close_room_rect[2], close_room_rect[3]);
+draw_ui_button(close_room_rect[0], close_room_rect[1],
+    close_room_rect[2], close_room_rect[3],
+    "关闭房间", close_hover, 139, 61, 74);
+draw_set_color(ui_ink());
+draw_set_alpha(1);
+draw_set_valign(fa_top);
+
+if (room_modal == 1) {
+    draw_set_alpha(0.35);
+    draw_set_color(ui_ink());
+    draw_rectangle(0, 0, 640, 400, false);
+    draw_set_alpha(1);
+    draw_set_color(ui_paper());
+    draw_rectangle(150, 170, 490, 322, false);
+    draw_set_color(ui_line());
+    draw_rectangle(150, 170, 490, 322, true);
+    draw_set_color(ui_ink());
+    draw_set_halign(fa_left);
+    draw_text_mixed(174, 190, "关闭房间", font_mc, font1, 22);
+    draw_set_color(ui_muted());
+    draw_text_mixed(174, 224,
+        "返回主界面将关闭服务器进程，\n"
+        + "并断开所有在线连接。是否继续？",
+        font_mc, font1, 18);
+    var confirm_ok_hover = point_in_rectangle(mouse_x, mouse_y,
+        room_confirm_ok_rect[0], room_confirm_ok_rect[1],
+        room_confirm_ok_rect[2], room_confirm_ok_rect[3]);
+    var confirm_cancel_hover = point_in_rectangle(mouse_x, mouse_y,
+        room_confirm_cancel_rect[0], room_confirm_cancel_rect[1],
+        room_confirm_cancel_rect[2], room_confirm_cancel_rect[3]);
+    draw_ui_button(room_confirm_ok_rect[0], room_confirm_ok_rect[1],
+        room_confirm_ok_rect[2], room_confirm_ok_rect[3],
+        "关闭并返回", confirm_ok_hover, 139, 61, 74);
+    draw_ui_button(room_confirm_cancel_rect[0], room_confirm_cancel_rect[1],
+        room_confirm_cancel_rect[2], room_confirm_cancel_rect[3],
+        "取消", confirm_cancel_hover, 238, 238, 230);
+} else if (room_modal == 2) {
+    var join_dialog_rects = ui_name_dialog_rects();
+    var join_ok_hover = point_in_rectangle(mouse_x, mouse_y,
+        join_dialog_rects.ok[0], join_dialog_rects.ok[1],
+        join_dialog_rects.ok[2], join_dialog_rects.ok[3]);
+    var join_cancel_hover = point_in_rectangle(mouse_x, mouse_y,
+        join_dialog_rects.cancel[0], join_dialog_rects.cancel[1],
+        join_dialog_rects.cancel[2], join_dialog_rects.cancel[3]);
+    draw_ui_name_dialog("加入房间", "请输入房主昵称，留空默认使用「房主」",
+        join_room_name, join_room_error, join_ok_hover, join_cancel_hover);
+}

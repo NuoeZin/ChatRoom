@@ -41,7 +41,7 @@ public final class NetworkUtils {
     }
 
     /**
-     * 模拟器中的 127.0.0.1 指向模拟器自身，宿主机需要通过 10.0.2.2 访问。
+     * 模拟器中的 127.0.0.1 指向模拟器自身，宿主机需要通过 10.0.2.2 访问
      */
     public static String effectiveHost(String host) {
         if (!isEmulator() || host == null) {
@@ -75,7 +75,7 @@ public final class NetworkUtils {
     }
 
     /**
-     * 当 UDP 广播被路由器、防火墙或模拟器 NAT 拦截时，用 TCP 端口探测兜底。
+     * 当 UDP 广播被路由器、防火墙或模拟器 NAT 拦截时，用 TCP 端口探测兜底
      */
     public static List<String> scanHostCandidates() {
         Set<String> candidates = new LinkedHashSet<>();

@@ -1,23 +1,17 @@
 package com.lanbox.chatroom.ui;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
-import android.graphics.Paint;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.lanbox.chatroom.ChatRoomApp;
 import com.lanbox.chatroom.R;
+import com.lanbox.chatroom.net.AppSettings;
 import com.lanbox.chatroom.net.RoomHost;
 
 public final class MainActivity extends BaseActivity {
-    private static final String REPOSITORY = "https://github.com/NuoeZin/ChatRoom";
     private MaterialButton createButton;
     private MaterialButton joinButton;
 
@@ -25,15 +19,15 @@ public final class MainActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        applyInsets(R.id.content, true);
+        applyInsetsFixedBottom(R.id.content, true);
 
         createButton = findViewById(R.id.createButton);
         joinButton = findViewById(R.id.joinButton);
         createButton.setOnClickListener(view -> showCreateRoomDialog());
         joinButton.setOnClickListener(view -> startActivity(new Intent(this, JoinActivity.class)));
         android.widget.TextView about = findViewById(R.id.aboutLink);
-        about.setPaintFlags(about.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-        about.setOnClickListener(view -> showAbout());
+        about.setOnClickListener(view ->
+                startActivity(new Intent(this, SettingsActivity.class)));
     }
 
     private void showCreateRoomDialog() {
@@ -59,7 +53,12 @@ public final class MainActivity extends BaseActivity {
 
         new Thread(() -> {
             try {
-                RoomHost host = new RoomHost(roomName);
+                RoomHost host = new RoomHost(
+                        this,
+                        roomName,
+                        AppSettings.fileEnabled(this),
+                        AppSettings.roomPassword(this)
+                );
                 host.start();
                 runOnUiThread(() -> {
                     progress.dismiss();
@@ -87,19 +86,4 @@ public final class MainActivity extends BaseActivity {
         }, "chatroom-create-room").start();
     }
 
-    private void showAbout() {
-        View content = getLayoutInflater().inflate(R.layout.dialog_about, null);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setView(content)
-                .setPositiveButton(R.string.close, null)
-                .create();
-        content.findViewById(R.id.githubButton).setOnClickListener(view -> {
-            ClipboardManager clipboard =
-                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            clipboard.setPrimaryClip(ClipData.newPlainText("GitHub", REPOSITORY));
-            Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show();
-        });
-        dialog.show();
-        DialogUtils.applyWindow(dialog);
-    }
 }

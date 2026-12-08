@@ -1,12 +1,44 @@
 map = async_load;
 type = ds_map_find_value(map, "type");
-server = ds_map_find_value(map, "id");
 var buf;
 
+if (type == network_type_connect) {
+    var connected_socket = ds_map_find_value(map, "socket");
+    if (is_undefined(connected_socket)) {
+        connected_socket = ds_map_find_value(map, "id");
+    }
+    if (connected_socket == socket) {
+        send_heartbeat();
+        exit;
+    }
+    if (connected_socket == upload_socket) {
+        exit;
+    }
+    if (connected_socket == download_socket) {
+        send_download_request();
+        exit;
+    }
+}
+
 if(type == network_type_data) {
+    var event_socket = ds_map_find_value(map, "id");
     buf = ds_map_find_value(map, "buffer");
+
+    if (event_socket == download_socket) {
+        if (buffer_exists(buf) && download_buffer != noone) {
+            var bytes = buffer_get_size(buf);
+            var copy_bytes = min(bytes, download_size - download_received);
+            if (copy_bytes > 0) {
+                buffer_copy(buf, 0, copy_bytes, download_buffer, download_received);
+                download_received += copy_bytes;
+            }
+            if (download_received >= download_size) download_ready = true;
+        }
+        exit;
+    }
+    if (event_socket == upload_socket) exit;
+    if (event_socket != socket) exit;
     
-    // 添加错误检查：空/无效缓冲区不读取
     if (!is_undefined(buf) && buffer_exists(buf)) {
         var _size = buffer_get_size(buf);
         if (_size <= 0) exit;
@@ -57,7 +89,6 @@ if(type == network_type_data) {
             }
         }
 
-        // 把尚未组成完整消息的尾部移回缓冲区开头
         var remaining = recv_end - recv_start;
         if (remaining > 0 && recv_start > 0) {
             buffer_copy(recv_buffer, recv_start, remaining, recv_temp, 0);
@@ -68,22 +99,41 @@ if(type == network_type_data) {
     }
 }
 
-// 检查是否是断开连接的消息
 if(type == network_type_disconnect) {
-    // 已经由返回按钮 / 取消弹窗主动断开，避免重复提示
+    var disconnected_socket = ds_map_find_value(map, "socket");
+    if (is_undefined(disconnected_socket)) {
+        disconnected_socket = ds_map_find_value(map, "id");
+    }
+    if (disconnected_socket == upload_socket) {
+        if (!upload_completed && upload_size > 0) {
+            upload_failed = true;
+            transfer_type = "upload";
+            transfer_status_text = "上传连接中断";
+            transfer_attention = !transfer_panel_active;
+            ui_notify("文件上传连接中断");
+        }
+        reset_upload_transport();
+        exit;
+    }
+    if (disconnected_socket == download_socket) {
+        if (download_received >= download_size && download_size > 0) {
+            download_ready = true;
+        } else {
+            download_failed = true;
+            transfer_type = "download";
+            transfer_status_text = "下载失败或已取消";
+            transfer_attention = !transfer_panel_active;
+            ui_notify("文件下载失败或已取消");
+            if (download_buffer != noone && buffer_exists(download_buffer)) {
+                buffer_delete(download_buffer);
+            }
+            download_buffer = noone;
+        }
+        download_socket = noone;
+        exit;
+    }
+    if (disconnected_socket != socket) exit;
     if (socket == noone) exit;
 
-    server_alive = false;
-
-    // 服务器断开连接
-    if (socket != noone) {
-        network_destroy(socket);
-        socket = noone;
-    }
-    if (ds_exists(Talkstr_list, ds_type_list)) {
-        ds_list_destroy(Talkstr_list);
-        Talkstr_list = noone;
-    }
-    show_message("与服务器的连接已断开");
-    room_goto(RoomCchoose);
+    show_room_closed("房间已经关闭");
 }

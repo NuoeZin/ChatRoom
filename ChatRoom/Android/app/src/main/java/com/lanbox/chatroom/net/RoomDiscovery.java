@@ -11,10 +11,13 @@ import com.lanbox.chatroom.R;
 import com.lanbox.chatroom.model.RoomInfo;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -102,13 +105,13 @@ public final class RoomDiscovery implements AutoCloseable {
         if (!payload.startsWith("&sern=")) {
             return;
         }
-        String[] parts = payload.substring(6).split("\\|", 4);
+        String[] parts = payload.substring(6).split("\\|", 6);
         if (parts.length < 4) {
             return;
         }
         try {
-            String name = parts[0];
-            int players = Integer.parseInt(parts[1]);
+            String name = Protocol.sanitizeRoomName(parts[0]);
+            int players = Math.max(0, Math.min(999, Integer.parseInt(parts[1])));
             int port = Integer.parseInt(parts[2]);
             String id = parts[3];
             if (port <= 0 || port > 65535) {
@@ -123,7 +126,9 @@ public final class RoomDiscovery implements AutoCloseable {
                     port,
                     players,
                     id,
-                    SystemClock.elapsedRealtime()
+                    SystemClock.elapsedRealtime(),
+                    parts.length >= 5 && "1".equals(parts[4]),
+                    parts.length >= 6 && "1".equals(parts[5])
             );
             rooms.put(info.key(), info);
             Log.i("RoomDiscovery", "Found " + info.name + " at " + address + ":" + port);
@@ -147,8 +152,8 @@ public final class RoomDiscovery implements AutoCloseable {
     }
 
     /**
-     * 部分路由器会拦截 UDP 广播，Android 模拟器的 NAT 也不会把宿主机广播送进虚拟机。
-     * 在没有收到任何广播时，用 TCP 探测本网段与模拟器宿主机地址作为兜底。
+     * 部分路由器会拦截 UDP 广播，Android 模拟器的 NAT 也不会把宿主机广播送进虚拟机
+     * 在没有收到任何广播时，用 TCP 探测本网段与模拟器宿主机地址作为兜底
      */
     private void scanFallback() {
         if (!running) {
@@ -167,7 +172,8 @@ public final class RoomDiscovery implements AutoCloseable {
             return;
         }
 
-        Set<String> found = ConcurrentHashMap.newKeySet();
+        Map<String, RoomInfo> found = new ConcurrentHashMap<>();
+        String fallbackLabel = appContext.getString(R.string.lan_discovered_room);
         ExecutorService probe = Executors.newFixedThreadPool(32, r -> {
             Thread thread = new Thread(r, "chatroom-discovery-probe");
             thread.setDaemon(true);
@@ -175,8 +181,9 @@ public final class RoomDiscovery implements AutoCloseable {
         });
         for (String address : candidates) {
             probe.execute(() -> {
-                if (tcpReachable(address, Protocol.DEFAULT_PORT)) {
-                    found.add(address);
+                RoomInfo room = probeRoom(address, Protocol.DEFAULT_PORT, fallbackLabel);
+                if (room != null) {
+                    found.put(room.key(), room);
                 }
             });
         }
@@ -192,27 +199,78 @@ public final class RoomDiscovery implements AutoCloseable {
         if (!running || !rooms.isEmpty()) {
             return;
         }
-        long now = SystemClock.elapsedRealtime();
-        String label = appContext.getString(R.string.lan_discovered_room);
-        for (String address : found) {
-            String key = address + ":" + Protocol.DEFAULT_PORT;
-            fallbackRooms.put(
-                    key,
-                    new RoomInfo(label, address, Protocol.DEFAULT_PORT, 0, "", now)
-            );
-            Log.i("RoomDiscovery", "TCP fallback found " + key);
+        for (Map.Entry<String, RoomInfo> entry : found.entrySet()) {
+            RoomInfo room = entry.getValue();
+            fallbackRooms.put(entry.getKey(), room);
+            Log.i("RoomDiscovery", "TCP fallback found " + entry.getKey());
         }
         if (!found.isEmpty()) {
             postRooms(snapshot());
         }
     }
 
-    private boolean tcpReachable(String address, int port) {
+    private RoomInfo probeRoom(String address, int port, String fallbackLabel) {
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(address, port), 260);
-            return true;
+            socket.connect(new InetSocketAddress(address, port), 600);
+            socket.setSoTimeout(800);
+            OutputStream output = socket.getOutputStream();
+            output.write("&discover=1\0".getBytes(StandardCharsets.UTF_8));
+            output.flush();
+
+            InputStream input = socket.getInputStream();
+            byte[] buffer = new byte[2048];
+            StringBuilder received = new StringBuilder();
+            long deadline = SystemClock.elapsedRealtime() + 900;
+            while (SystemClock.elapsedRealtime() < deadline) {
+                int read;
+                try {
+                    read = input.read(buffer);
+                } catch (SocketTimeoutException timeout) {
+                    break;
+                }
+                if (read < 0) break;
+                received.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
+                String text = received.toString();
+                int start = text.indexOf("&sern=");
+                if (start >= 0) {
+                    int end = text.indexOf('\0', start);
+                    String payload = end >= 0
+                            ? text.substring(start, end)
+                            : text.substring(start);
+                    RoomInfo parsed = parseFallbackPayload(payload, address, fallbackLabel);
+                    if (parsed != null) return parsed;
+                }
+            }
+            return new RoomInfo(
+                    fallbackLabel, address, port, 0, "",
+                    SystemClock.elapsedRealtime()
+            );
         } catch (IOException ignored) {
-            return false;
+            return null;
+        }
+    }
+
+    private RoomInfo parseFallbackPayload(String payload, String address, String fallbackLabel) {
+        if (!payload.startsWith("&sern=")) return null;
+        String[] parts = payload.substring(6).split("\\|", 6);
+        if (parts.length < 4) return null;
+        try {
+            String name = Protocol.sanitizeRoomName(parts[0]);
+            int players = Math.max(0, Math.min(999, Integer.parseInt(parts[1])));
+            int port = Integer.parseInt(parts[2]);
+            String id = parts[3];
+            if (port <= 0 || port > 65535) port = Protocol.DEFAULT_PORT;
+            if (id.length() != 20) id = "";
+            return new RoomInfo(
+                    name.isEmpty() ? fallbackLabel : name,
+                    address,
+                    port,
+                    players,
+                    id,
+                    SystemClock.elapsedRealtime()
+            );
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 

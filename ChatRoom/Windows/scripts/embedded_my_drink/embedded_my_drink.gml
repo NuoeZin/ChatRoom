@@ -111,7 +111,7 @@ function base64_decode_buffer(b64) {
     if (b64 == "") return -1;
 
     // 之前的逐字符解码会在打开“更多信息”时卡住数秒；
-    // buffer_base64_decode 由运行时用 C++ 完成，几乎瞬间返回。
+    // buffer_base64_decode 由运行时用 C++ 完成，几乎瞬间返回
     var buf = buffer_base64_decode(b64);
     if (buf == -1) return -1;
     buffer_seek(buf, buffer_seek_start, 0);

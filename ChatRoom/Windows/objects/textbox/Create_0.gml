@@ -1,5 +1,6 @@
 input_de_chan = true;
 global.clipboard = "";
+submit_owner = noone;
 
 draw = {
 	su : noone,				// surface

@@ -13,6 +13,13 @@ DEFAULT_BROADCAST_PORT = 6511
 DEFAULT_INTERVAL = 1.0
 DEFAULT_MAX_USERS = 0
 DEFAULT_BROADCAST_ENABLED = True
+DEFAULT_ROOM_PASSWORD = ""
+DEFAULT_FILE_ENABLED = True
+DEFAULT_MAX_FILE_MB = 10
+DEFAULT_ROOM_QUOTA_MB = 100
+DEFAULT_FILE_TTL_MIN = 30
+DEFAULT_MAX_FILES = 20
+DEFAULT_MESSAGE_LOG_ENABLED = True
 
 
 @dataclass
@@ -23,6 +30,13 @@ class ServerConfig:
     interval: float = DEFAULT_INTERVAL
     max_users: int = DEFAULT_MAX_USERS
     broadcast_enabled: bool = DEFAULT_BROADCAST_ENABLED
+    room_password: str = DEFAULT_ROOM_PASSWORD
+    file_enabled: bool = DEFAULT_FILE_ENABLED
+    max_file_mb: int = DEFAULT_MAX_FILE_MB
+    room_quota_mb: int = DEFAULT_ROOM_QUOTA_MB
+    file_ttl_min: int = DEFAULT_FILE_TTL_MIN
+    max_files: int = DEFAULT_MAX_FILES
+    message_log_enabled: bool = DEFAULT_MESSAGE_LOG_ENABLED
 
 
 def default_config_path() -> Path:
@@ -89,6 +103,25 @@ def load_config(path: Optional[str] = None) -> ServerConfig:
         data.get("broadcast_enabled", DEFAULT_BROADCAST_ENABLED),
         DEFAULT_BROADCAST_ENABLED,
     )
+    room_password = str(data.get("room_password", DEFAULT_ROOM_PASSWORD)).strip()
+    file_enabled = _as_bool(
+        data.get("file_enabled", DEFAULT_FILE_ENABLED), DEFAULT_FILE_ENABLED
+    )
+    max_file_mb = _as_int(
+        data.get("max_file_mb", DEFAULT_MAX_FILE_MB), DEFAULT_MAX_FILE_MB
+    )
+    room_quota_mb = _as_int(
+        data.get("room_quota_mb", DEFAULT_ROOM_QUOTA_MB),
+        DEFAULT_ROOM_QUOTA_MB,
+    )
+    file_ttl_min = _as_int(
+        data.get("file_ttl_min", DEFAULT_FILE_TTL_MIN), DEFAULT_FILE_TTL_MIN
+    )
+    max_files = _as_int(data.get("max_files", DEFAULT_MAX_FILES), DEFAULT_MAX_FILES)
+    message_log_enabled = _as_bool(
+        data.get("message_log_enabled", DEFAULT_MESSAGE_LOG_ENABLED),
+        DEFAULT_MESSAGE_LOG_ENABLED,
+    )
 
     if not (1 <= port <= 65535):
         port = DEFAULT_PORT
@@ -98,6 +131,16 @@ def load_config(path: Optional[str] = None) -> ServerConfig:
         interval = 0.2
     if max_users < 0:
         max_users = 0
+    if len(room_password) > 128:
+        room_password = room_password[:128]
+    if max_file_mb < 0:
+        max_file_mb = 0
+    if room_quota_mb < 0:
+        room_quota_mb = 0
+    if file_ttl_min < 1:
+        file_ttl_min = DEFAULT_FILE_TTL_MIN
+    if max_files < 0:
+        max_files = 0
 
     return ServerConfig(
         room_name,
@@ -106,4 +149,11 @@ def load_config(path: Optional[str] = None) -> ServerConfig:
         interval,
         max_users,
         broadcast_enabled,
+        room_password,
+        file_enabled,
+        max_file_mb,
+        room_quota_mb,
+        file_ttl_min,
+        max_files,
+        message_log_enabled,
     )

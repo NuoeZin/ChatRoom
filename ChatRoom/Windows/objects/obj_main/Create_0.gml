@@ -1,14 +1,51 @@
 randomize();
 
+// 房主页面的“进入聊天室”会启动第二个进程，并通过命令行参数直接进入本机房间
+var auto_join = false;
+var host_chat_window = false;
+var auto_host = "127.0.0.1";
+var auto_port = 6510;
+var auto_name = "房主";
+var arg_count = parameter_count();
+for (var arg_i = 0; arg_i < arg_count; arg_i++) {
+    if (parameter_string(arg_i) == "--auto-join") {
+        auto_join = true;
+        if (arg_i + 1 < arg_count) auto_host = parameter_string(arg_i + 1);
+        if (arg_i + 2 < arg_count) auto_port = real(parameter_string(arg_i + 2));
+        if (arg_i + 3 < arg_count) auto_name = parameter_string(arg_i + 3);
+        break;
+    }
+    if (parameter_string(arg_i) == "--host-chat") {
+        auto_join = true;
+        host_chat_window = true;
+        if (arg_i + 1 < arg_count) auto_host = parameter_string(arg_i + 1);
+        if (arg_i + 2 < arg_count) auto_port = real(parameter_string(arg_i + 2));
+        if (arg_i + 3 < arg_count) auto_name = url_decode_utf8(parameter_string(arg_i + 3));
+        break;
+    }
+}
+if (auto_join) {
+    global.client_connect_server = auto_host;
+    global.client_connect_port = auto_port;
+    global.client_pending_name = auto_name;
+    global.client_room_name = "本机聊天室";
+    global.client_room_id = "";
+    global.client_room_players = 1;
+    global.host_chat_window = host_chat_window;
+    room_goto(host_chat_window ? RoomHostChat : RoomC);
+    exit;
+}
+global.host_chat_window = false;
+
 globalvar font1;
 globalvar font_mc;
 
-// Minecraft 字体同时覆盖中文与英文，先加载它；
-// SimHei 只在遇到其他语言字符时再懒加载，避免每次启动都扫描近 3 万个字形。
-// 0x9FFF 以上的字形不会被混合字体规则选中，裁掉可明显缩短启动时间。
-font_mc = add_font_r("Minecraft.ttf", 12, false, 0x9FFF);
-global.font_cn = -2; // -2：尚未尝试加载 SimHei；-1：加载失败；>=0：已加载
-font1 = font_mc;
+// 字体只在进程内加载一次，返回主界面时复用已有全局字体
+ui_ensure_fonts();
+font_mc = global.font_universal;
+font1 = global.font_universal;
+settings_load();
+settings_apply_font();
 
 // 兼容旧版本事件中可能残留的字体变量名，避免出现
 // “Variable obj_main.font_small not set before reading it.”
@@ -37,27 +74,22 @@ client_room_players = 0;
 globalvar chat_input_blocked;
 chat_input_blocked = false;
 
-// UI状态变量
 hover_create = false;
 hover_join = false;
 button_pressed = false;
 
-// 预计算所有静态值
-// 背景缩放计算（预计算，避免每帧重复计算）
 bg_width = sprite_get_width(spr_background);
 bg_height = sprite_get_height(spr_background);
 scale_x = 640 / bg_width;
 scale_y = 400 / bg_height;
 
-// 按钮属性（预计算所有位置，避免每帧计算）
 button_width = 160;
 button_height = 45;
-button_y = 280;
+button_y = 250;
 button_gap = 50;
 button1_x = (640 - (button_width * 2 + button_gap)) / 2;
 button2_x = button1_x + button_width + button_gap;
 
-// 预计算按钮边界用于碰撞检测
 button1_left = button1_x;
 button1_right = button1_x + button_width;
 button1_top = button_y;
@@ -68,36 +100,29 @@ button2_right = button2_x + button_width;
 button2_top = button_y;
 button2_bottom = button_y + button_height;
 
-// 颜色定义 - 只使用 RGB 颜色
 color_button_normal = make_colour_rgb(70, 130, 180);      // 钢蓝色
 color_button_hover = make_colour_rgb(120, 180, 230);      // 更浅的悬停色（变淡效果）
 color_button_pressed = make_colour_rgb(50, 100, 150);     // 深钢蓝色
 color_button_border = make_colour_rgb(40, 80, 120);       // 边框颜色
 color_button_text = make_colour_rgb(240, 248, 255);       // 爱丽丝蓝（文字颜色）
 
-// 其他颜色
 color_title = make_colour_rgb(64, 64, 64);               // 标题深灰色
 color_text = make_colour_rgb(220, 220, 220);             // 正文浅灰色
 color_version = make_colour_rgb(150, 150, 150);          // 版本信息灰色
 
-// 透明度设置（简化）——主菜单两个大按钮保持完全不透明
 button_alpha_normal = 1.0;
 button_alpha_hover = 1.0;
 button_alpha_pressed = 1.0;
 text_bg_alpha = 0.6;            // 文字背景透明度（降低以减少绘制负载）
 
-// 按钮圆角半径
 button_radius = 8;
 
-// 背景检查
 if (!sprite_exists(spr_background)) {
     show_debug_message("警告：背景精灵 spr_background 不存在！");
 }
 
-// 性能计数器（用于减少某些计算的频率）
 performance_counter = 0;
 
-// ===== 关于对话框 / 更多信息 =====
 more_active = false;
 more_copied_until = 0;
 more_url = "https://github.com/NuoeZin/ChatRoom";

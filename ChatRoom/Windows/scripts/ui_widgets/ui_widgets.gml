@@ -1,5 +1,3 @@
-/// @function add_font_r(file, size, bold, last_code)
-/// @description 从 resources 目录加载字体，兼容 IDE / 导出后的不同路径
 function add_font_r(file, size, bold, last_code) {
     if (is_undefined(last_code)) last_code = 0xFFFF;
 
@@ -20,56 +18,80 @@ function add_font_r(file, size, bold, last_code) {
     return f;
 }
 
-/// @function ui_ensure_fonts()
-/// @description 确保主字体（Minecraft）已创建；Calibri / SimHei 按需加载
+function ui_load_embedded_universal_font() {
+    var path = embedded_noto_font_path();
+    if (path != "" && file_exists(path)) {
+        var f = font_add(path, 12, false, false, 0, 0xFFFF);
+        if (f >= 0) return f;
+    }
+
+    // 极少数环境无法解析缓存文件时，使用系统中文字体兜底
+    var windir = environment_get_variable("WINDIR");
+    if (windir != "") {
+        var fallback = font_add(windir + "/Fonts/msyh.ttc", 12, false, false, 0, 0xFFFF);
+        if (fallback >= 0) return fallback;
+        fallback = font_add(windir + "/Fonts/simhei.ttf", 12, false, false, 0, 0xFFFF);
+        if (fallback >= 0) return fallback;
+    }
+    return -1;
+}
+
+function ui_script_key_for_code(code) {
+    if ((code >= 0x0600 && code <= 0x06FF)
+        || (code >= 0x0750 && code <= 0x077F)
+        || (code >= 0x08A0 && code <= 0x08FF)
+        || (code >= 0xFB50 && code <= 0xFDFF)
+        || (code >= 0xFE70 && code <= 0xFEFF)) return "arabic";
+    if (code >= 0x0590 && code <= 0x05FF) return "hebrew";
+    if ((code >= 0x0900 && code <= 0x097F)
+        || (code >= 0xA8E0 && code <= 0xA8FF)) return "devanagari";
+    if (code >= 0x0E00 && code <= 0x0E7F) return "thai";
+    if (code >= 0x0980 && code <= 0x09FF) return "bengali";
+    if (code >= 0x10A0 && code <= 0x10FF) return "georgian";
+    if ((code >= 0x0C00 && code <= 0x0C7F)) return "telugu";
+    return "";
+}
+
+function ui_script_font_for_code(code) {
+    var key = ui_script_key_for_code(code);
+    if (key == "") return -1;
+    if (!variable_global_exists("script_fonts")) {
+        global.script_fonts = ds_map_create();
+    }
+    if (ds_map_exists(global.script_fonts, key)) {
+        return global.script_fonts[? key];
+    }
+
+    var path = embedded_script_font_path(key);
+    var f = -1;
+    if (path != "" && file_exists(path)) {
+        f = font_add(path, 12, false, false, 0, 0xFFFF);
+    }
+    ds_map_add(global.script_fonts, key, f);
+    return f;
+}
+
 function ui_ensure_fonts() {
-    var created_mc = false;
-    if (!variable_global_exists("font_mc")) {
-        // Minecraft 字体只需要覆盖 ASCII、符号与 CJK（<= 0x9FFF）；
-        // 0x9FFF 以上的字形不会被 font_char_uses_mc 选中，加载它们只会拖慢启动。
-        global.font_mc = add_font_r("Minecraft.ttf", 12, false, 0x9FFF);
-        created_mc = true;
+    if (!variable_global_exists("font_universal")
+        || global.font_universal < 0) {
+        global.font_universal = ui_load_embedded_universal_font();
     }
-    if (!variable_global_exists("font_cn")) {
-        global.font_cn = -2;
-    }
-    if (!variable_global_exists("font_latin")) {
-        global.font_latin = -2;
-    }
-    if (!variable_global_exists("font1") || created_mc) {
-        global.font1 = global.font_mc;
-    }
+    global.font_mc = global.font_universal;
+    global.font1 = global.font_universal;
+    global.font_cn = global.font_universal;
+    global.font_latin = global.font_universal;
 }
 
-/// @function ui_latin_font()
-/// @description 按需加载 Calibri，用于拉丁、希腊与西里尔字母
 function ui_latin_font() {
-    if (!variable_global_exists("font_latin")) {
-        ui_ensure_fonts();
-    }
-    if (global.font_latin == -2) {
-        global.font_latin = add_font_r("calibri.ttf", 12, false, 0x052F);
-    }
-    return global.font_latin;
+    ui_ensure_fonts();
+    return global.font_universal;
 }
 
-/// @function ui_cn_font()
-/// @description 按需加载 SimHei，用于 Calibri 未覆盖的其他文字
 function ui_cn_font() {
-    if (!variable_global_exists("font_cn")) {
-        ui_ensure_fonts();
-    }
-    if (global.font_cn == -2) {
-        global.font_cn = add_font_r("simhei.ttf", 12, false, 0xFFFF);
-        if (global.font_cn >= 0) {
-            global.font1 = global.font_cn;
-        }
-    }
-    return (global.font_cn >= 0) ? global.font_cn : global.font_mc;
+    ui_ensure_fonts();
+    return global.font_universal;
 }
 
-/// @function font_char_mode(code)
-/// @description 0=Minecraft(CJK/符号), 1=Calibri(拉丁/希腊/西里尔/韩文), 2=SimHei(其他)
 function font_char_mode(code) {
     if (code >= 0x20 && code <= 0x024F) return 1;        // ASCII、拉丁扩展
     if (code >= 0x0370 && code <= 0x052F) return 1;      // 希腊、西里尔字母
@@ -86,27 +108,17 @@ function font_char_mode(code) {
     return 2;
 }
 
-/// @function font_char_uses_mc(code)
-/// @description 判断码位是否由 Minecraft 绘制（保留旧接口）
 function font_char_uses_mc(code) {
     return font_char_mode(code) == 0;
 }
 
-/// @function font_for_char(code, font_mc, font_fallback)
-/// @description 根据字符类别返回实际字体
 function font_for_char(code, font_mc, font_fallback) {
-    var mode = font_char_mode(code);
-    if (mode == 0) return font_mc;
-    if (mode == 1) {
-        var latin = ui_latin_font();
-        return (latin >= 0) ? latin : font_fallback;
-    }
-    var fallback = ui_cn_font();
-    return (fallback >= 0) ? fallback : font_mc;
+    ui_ensure_fonts();
+    var script_font = ui_script_font_for_code(code);
+    if (script_font >= 0) return script_font;
+    return global.font_universal >= 0 ? global.font_universal : font_mc;
 }
 
-/// @function string_width_mixed(text, font_mc, font_cn)
-/// @description 按混合字体规则计算文本宽度
 function string_width_mixed(text, font_mc, font_cn) {
     if (text == "") return 0;
 
@@ -139,8 +151,6 @@ function string_width_mixed(text, font_mc, font_cn) {
     return total;
 }
 
-/// @function draw_text_mixed(x, y, text, font_mc, font_cn, line_height)
-/// @description 按混合字体规则绘制文本（支持 \n 换行和当前对齐方式）
 function draw_text_mixed(x, y, text, font_mc, font_cn, line_height) {
     if (text == "") return;
 
@@ -205,8 +215,6 @@ function draw_text_mixed(x, y, text, font_mc, font_cn, line_height) {
     draw_set_valign(old_valign);
 }
 
-/// @function is_cjk_code(code)
-/// @description 判断码位是否属于 CJK 表意文字
 function is_cjk_code(code) {
     return (code >= 0x3400 && code <= 0x4DBF) ||
            (code >= 0x4E00 && code <= 0x9FFF) ||
@@ -214,8 +222,6 @@ function is_cjk_code(code) {
            (code >= 0x20000 && code <= 0x2FA1F);
 }
 
-/// @function ensure_pinyin_map()
-/// @description 懒加载 datafiles/pinyin.txt 到全局 ds_map（汉字 -> 无音调拼音）
 function ensure_pinyin_map() {
     if (variable_global_exists("pinyin_map")) {
         if (global.pinyin_map != -1) return;
@@ -230,7 +236,6 @@ function ensure_pinyin_map() {
         "pinyin.txt",
         "datafiles/pinyin.txt"
     ];
-    // 优先使用二进制内嵌的 pinyin.txt，外部文件仅作为开发时的后备
     var text = embedded_pinyin_text();
 
     if (text == "") {
@@ -279,8 +284,6 @@ function ensure_pinyin_map() {
     }
 }
 
-/// @function pinyin_sort_key(text)
-/// @description 生成拼音/字母排序键
 function pinyin_sort_key(text) {
     ensure_pinyin_map();
 
@@ -305,8 +308,6 @@ function pinyin_sort_key(text) {
     return key;
 }
 
-/// @function sort_key_less(a, b)
-/// @description 按码位比较两个排序键
 function sort_key_less(a, b) {
     var n = min(string_length(a), string_length(b));
 
@@ -320,33 +321,20 @@ function sort_key_less(a, b) {
     return string_length(a) < string_length(b);
 }
 
-/// @function ui_back_rect()
-/// @description 左上角返回按钮的矩形 [x1, y1, x2, y2]
 function ui_back_rect() {
     return [8, 4, 34, 30];
 }
 
-/// @function draw_ui_back_button(hover)
-/// @description 绘制左上角返回按钮（单图标、无文字）
+function ui_title_bar_height() {
+    return 40;
+}
+
 function draw_ui_back_button(hover) {
     var r = ui_back_rect();
 
-    if (hover) {
-        draw_set_color(make_color_rgb(90, 96, 120));
-    } else {
-        draw_set_color(make_color_rgb(55, 58, 72));
-    }
-    draw_set_alpha(hover ? 0.40 : 0.30);
-    draw_simple_rounded_rect(r[0], r[1], r[2], r[3], 6, false);
-    draw_set_alpha(1.0);
-
-    draw_set_color(make_color_rgb(40, 42, 55));
-    draw_simple_rounded_rect(r[0], r[1], r[2], r[3], 6, true);
-
-    // 左箭头图标
     var cx = (r[0] + r[2]) * 0.5;
     var cy = (r[1] + r[3]) * 0.5;
-    draw_set_color(hover ? c_white : make_color_rgb(215, 220, 235));
+    draw_set_color(hover ? ui_paper() : ui_bar_sub());
     draw_line_width(cx + 5, cy, cx - 4, cy, 2);
     draw_line_width(cx - 1, cy - 4, cx - 5, cy, 2);
     draw_line_width(cx - 1, cy + 4, cx - 5, cy, 2);
@@ -354,125 +342,124 @@ function draw_ui_back_button(hover) {
     draw_set_color(c_white);
 }
 
-/// @function ui_refresh_rect()
-/// @description 返回按钮右侧刷新按钮的矩形
 function ui_refresh_rect() {
     return [42, 4, 68, 30];
 }
 
-/// @function draw_ui_refresh_button(hover)
-/// @description 绘制刷新按钮（单图标、无文字）
 function draw_ui_refresh_button(hover) {
     var r = ui_refresh_rect();
-
-    if (hover) {
-        draw_set_color(make_color_rgb(90, 96, 120));
-    } else {
-        draw_set_color(make_color_rgb(55, 58, 72));
-    }
-    draw_set_alpha(hover ? 0.40 : 0.30);
-    draw_simple_rounded_rect(r[0], r[1], r[2], r[3], 6, false);
-    draw_set_alpha(1.0);
-
-    draw_set_color(make_color_rgb(40, 42, 55));
-    draw_simple_rounded_rect(r[0], r[1], r[2], r[3], 6, true);
-
+    var icon_color = hover ? ui_paper() : ui_bar_sub();
     var cx = (r[0] + r[2]) * 0.5;
     var cy = (r[1] + r[3]) * 0.5;
-    var icon_color = hover ? c_white : make_color_rgb(215, 220, 235);
-
-    // 圆环
     draw_set_color(icon_color);
-    draw_circle(cx, cy, 7, true);
-
-    // 顺时针箭头
-    draw_set_color(icon_color);
-    draw_triangle(cx + 4, cy - 9, cx + 10, cy - 5, cx + 3, cy - 2, false);
-
+    draw_circle(cx, cy, 5.8, true);
+    draw_circle(cx, cy, 4.8, true);
     draw_set_color(c_white);
 }
 
-/// @function ui_more_rect()
 function ui_more_rect() {
-    return [600, 4, 626, 30];
+    return [592, 4, 636, 36];
 }
 
-/// @function ui_chat_more_rect()
 function ui_chat_more_rect() {
-    return ui_more_rect();
+    return [600, 5, 632, 35];
 }
 
-/// @function ui_about_link_rect()
+function ui_chat_transfer_rect() {
+    return [562, 5, 594, 35];
+}
+
+function ui_transfer_panel_rect() {
+    return [286, 48, 622, 196];
+}
+
+function ui_transfer_close_rect() {
+    return [546, 156, 606, 184];
+}
+
+function ui_room_closed_ok_rect() {
+    return [270, 244, 370, 276];
+}
+
 function ui_about_link_rect() {
     return [232, 130, 600, 158];
 }
 
-/// @function ui_about_close_rect()
 function ui_about_close_rect() {
     return [496, 306, 584, 338];
 }
 
-/// @function draw_ui_more_button(hover)
-/// @description 右上角“更多信息”按钮（三个横向圆点）
 function draw_ui_more_button(hover) {
     var r = ui_more_rect();
 
-    if (hover) {
-        draw_set_color(make_color_rgb(90, 96, 120));
-    } else {
-        draw_set_color(make_color_rgb(55, 58, 72));
-    }
-    draw_set_alpha(hover ? 0.40 : 0.30);
-    draw_simple_rounded_rect(r[0], r[1], r[2], r[3], 6, false);
-    draw_set_alpha(1.0);
-
     var cx = (r[0] + r[2]) * 0.5;
     var cy = (r[1] + r[3]) * 0.5;
-    draw_set_color(hover ? c_white : make_color_rgb(215, 220, 235));
-    draw_circle(cx - 6, cy, 2, false);
-    draw_circle(cx, cy, 2, false);
-    draw_circle(cx + 6, cy, 2, false);
+    draw_set_color(hover ? ui_paper() : ui_bar_sub());
+    draw_circle(cx - 6, cy, 2.2, false);
+    draw_circle(cx, cy, 2.2, false);
+    draw_circle(cx + 6, cy, 2.2, false);
 
     draw_set_color(c_white);
 }
 
-/// @function ui_chat_send_rect()
-function ui_chat_send_rect() {
-    return [540, 354, 628, 384];
+function draw_ui_transfer_button(hover, attention) {
+    var r = ui_chat_transfer_rect();
+    var cx = (r[0] + r[2]) * 0.5;
+    var cy = (r[1] + r[3]) * 0.5;
+    var color = hover ? ui_paper() : ui_bar_sub();
+
+    draw_set_color(color);
+    draw_line_width(cx - 5, cy + 7, cx - 5, cy - 6, 2);
+    draw_line_width(cx - 5, cy - 8, cx - 9, cy - 4, 2);
+    draw_line_width(cx - 5, cy - 8, cx - 1, cy - 4, 2);
+
+    draw_line_width(cx + 5, cy - 7, cx + 5, cy + 6, 2);
+    draw_line_width(cx + 5, cy + 8, cx + 1, cy + 4, 2);
+    draw_line_width(cx + 5, cy + 8, cx + 9, cy + 4, 2);
+
+    if (attention) {
+        draw_set_color(ui_accent());
+        draw_circle(cx + 10, cy - 10, 2.4, false);
+    }
+    draw_set_color(c_white);
 }
 
-/// @function ui_info_close_rect()
+function ui_chat_send_rect() {
+    return [536, 354, 628, 384];
+}
+
+function ui_chat_file_rect() {
+    return [500, 352, 534, 386];
+}
+
+function ui_chat_file_visual_rect() {
+    return [506, 357, 530, 381];
+}
+
 function ui_info_close_rect() {
     return [270, 300, 370, 332];
 }
 
-/// @function draw_ui_button(x1, y1, x2, y2, label, hover, base_r, base_g, base_b)
-/// @description 通用圆角文字按钮
 function draw_ui_button(x1, y1, x2, y2, label, hover, base_r, base_g, base_b) {
-    if (hover) {
-        draw_set_color(make_color_rgb(min(255, base_r + 35), min(255, base_g + 45), min(255, base_b + 45)));
-    } else {
-        draw_set_color(make_color_rgb(base_r, base_g, base_b));
-    }
-    draw_set_alpha(hover ? 0.40 : 0.30);
-    draw_simple_rounded_rect(x1, y1, x2, y2, 6, false);
-    draw_set_alpha(1.0);
-
-    draw_set_color(make_color_rgb(max(0, base_r - 18), max(0, base_g - 35), max(0, base_b - 55)));
-    draw_simple_rounded_rect(x1, y1, x2, y2, 6, true);
+    var light = (base_r + base_g + base_b) > 500;
+    var fill = light
+        ? (hover ? ui_hover() : make_color_rgb(base_r, base_g, base_b))
+        : (hover ? ui_accent_dark() : make_color_rgb(base_r, base_g, base_b));
+    draw_set_color(fill);
+    draw_rectangle(x1, y1, x2, y2, false);
+    draw_set_color(light ? ui_line() : make_color_rgb(base_r, base_g, base_b));
+    draw_rectangle(x1, y1, x2, y2, true);
 
     draw_set_font(font1);
-    draw_set_color(c_white);
+    draw_set_color(light ? ui_ink() : ui_paper());
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     draw_text_mixed((x1 + x2) * 0.5, (y1 + y2) * 0.5, label, font_mc, font1, 20);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_set_color(c_white);
+    draw_set_color(ui_ink());
 }
 
-/// @function ui_name_dialog_rects()
-/// @description 命名弹窗布局（面板 / 输入框 / 确定 / 取消）
 function ui_name_dialog_rects() {
     var panel = [110, 100, 530, 300];
     var field = [panel[0] + 24, panel[1] + 74, panel[2] - 24, panel[1] + 114];
@@ -481,8 +468,6 @@ function ui_name_dialog_rects() {
     return { panel: panel, field: field, ok: ok, cancel: cancel };
 }
 
-/// @function ui_name_dialog_update_text(text, max_chars)
-/// @description 处理键盘输入与退格，返回更新后的文本
 function ui_name_dialog_update_text(text, max_chars) {
     var typed = keyboard_string;
     if (typed != "") {
@@ -511,41 +496,36 @@ function ui_name_dialog_update_text(text, max_chars) {
     return text;
 }
 
-/// @function draw_ui_name_dialog(title, prompt, text, error, ok_hover, cancel_hover)
-/// @description 绘制命名弹窗（含输入框、错误提示、确定/取消按钮）
 function draw_ui_name_dialog(title, prompt, text, error, ok_hover, cancel_hover) {
     var r = ui_name_dialog_rects();
     var p = r.panel;
     var f = r.field;
 
-    // 半透明遮罩
-    draw_set_alpha(0.65);
-    draw_set_color(c_black);
+    draw_set_alpha(0.35);
+    draw_set_color(ui_ink());
     draw_rectangle(0, 0, 640, 400, false);
     draw_set_alpha(1);
 
-    // 面板
-    draw_set_color(make_color_rgb(36, 40, 52));
-    draw_simple_rounded_rect(p[0], p[1], p[2], p[3], 10, false);
-    draw_set_color(make_color_rgb(90, 110, 145));
-    draw_simple_rounded_rect(p[0], p[1], p[2], p[3], 10, true);
+    draw_set_color(ui_paper());
+    draw_rectangle(p[0], p[1], p[2], p[3], false);
+    draw_set_color(ui_line());
+    draw_rectangle(p[0], p[1], p[2], p[3], true);
 
     draw_set_font(font1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_set_color(c_white);
+    draw_set_color(ui_ink());
     draw_text_mixed(p[0] + 24, p[1] + 18, title, font_mc, font1, 20);
 
-    draw_set_color(make_color_rgb(180, 195, 220));
+    draw_set_color(ui_muted());
     draw_text_mixed(p[0] + 24, p[1] + 46, prompt, font_mc, font1, 20);
 
-    // 输入框
-    draw_set_color(make_color_rgb(22, 25, 34));
+    draw_set_color(ui_field());
     draw_rectangle(f[0], f[1], f[2], f[3], false);
-    draw_set_color(make_color_rgb(100, 120, 155));
+    draw_set_color(ui_line());
     draw_rectangle(f[0], f[1], f[2], f[3], true);
 
-    draw_set_color(c_white);
+    draw_set_color(ui_ink());
     var shown = text;
     var max_w = (f[2] - f[0]) - 20;
     while (string_length(shown) > 0 && string_width_mixed(shown, font_mc, font1) > max_w) {
@@ -553,19 +533,16 @@ function draw_ui_name_dialog(title, prompt, text, error, ok_hover, cancel_hover)
     }
     draw_text_mixed(f[0] + 10, f[1] + 11, shown, font_mc, font1, 20);
 
-    // 闪烁光标
     if (((current_time div 500) mod 2) == 0) {
         var cx = f[0] + 10 + string_width_mixed(shown, font_mc, font1);
         draw_rectangle(cx, f[1] + 9, cx + 1, f[3] - 9, false);
     }
 
-    // 错误提示
     if (error != "") {
         draw_set_color(make_color_rgb(255, 130, 130));
         draw_text_mixed(p[0] + 24, p[1] + 124, error, font_mc, font1, 20);
     }
 
-    // 按钮
     draw_ui_button(r.ok[0], r.ok[1], r.ok[2], r.ok[3], "确定", ok_hover, 58, 120, 185);
     draw_ui_button(r.cancel[0], r.cancel[1], r.cancel[2], r.cancel[3], "取消", cancel_hover, 75, 78, 95);
 
@@ -573,4 +550,223 @@ function draw_ui_name_dialog(title, prompt, text, error, ok_hover, cancel_hover)
     draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+}
+
+function settings_load() {
+    if (variable_global_exists("settings_loaded") && global.settings_loaded) return;
+
+    global.settings_loaded = true;
+    global.settings_font_mode = 0;
+    global.settings_file_enabled = true;
+    global.settings_room_password = "";
+
+    if (!file_exists("chatroom_settings.ini")) return;
+    ini_open("chatroom_settings.ini");
+    global.settings_font_mode = ini_read_real("general", "font_mode", 0);
+    global.settings_file_enabled = ini_read_real("general", "file_enabled", 1) != 0;
+    global.settings_room_password = ini_read_string("room", "password", "");
+    ini_close();
+
+    if (string_length(global.settings_room_password) > 128) {
+        global.settings_room_password = string_copy(global.settings_room_password, 1, 128);
+    }
+}
+
+function settings_save() {
+    settings_load();
+    ini_open("chatroom_settings.ini");
+    ini_write_real("general", "font_mode", global.settings_font_mode);
+    ini_write_real("general", "file_enabled", global.settings_file_enabled ? 1 : 0);
+    ini_write_string("room", "password", global.settings_room_password);
+    ini_close();
+}
+
+function settings_apply_font() {
+    ui_ensure_fonts();
+    global.font_mc = global.font_universal;
+    global.font1 = global.font_universal;
+    global.font_cn = global.font_universal;
+    global.font_latin = global.font_universal;
+}
+
+function url_encode_utf8(text) {
+    var result = "";
+    var byte_count = string_byte_length(text);
+    for (var i = 1; i <= byte_count; i++) {
+        var value = string_byte_at(text, i);
+        var safe = (value >= 48 && value <= 57)
+                || (value >= 65 && value <= 90)
+                || (value >= 97 && value <= 122)
+                || value == 45 || value == 46 || value == 95 || value == 126;
+        if (safe) {
+            result += chr(value);
+        } else {
+            var hex = "0123456789ABCDEF";
+            result += "%" + string_char_at(hex, (value div 16) + 1)
+                    + string_char_at(hex, (value mod 16) + 1);
+        }
+    }
+    return result;
+}
+
+function url_decode_utf8(text) {
+    var buf = buffer_create(max(1, string_length(text) + 1), buffer_grow, 1);
+    var i = 1;
+    while (i <= string_length(text)) {
+        var ch = string_char_at(text, i);
+        if (ch == "%") {
+            if (i + 2 > string_length(text)) {
+                buffer_delete(buf);
+                return "";
+            }
+            var hi = string_pos(string_upper(string_char_at(text, i + 1)), "0123456789ABCDEF") - 1;
+            var lo = string_pos(string_upper(string_char_at(text, i + 2)), "0123456789ABCDEF") - 1;
+            if (hi < 0 || lo < 0) {
+                buffer_delete(buf);
+                return "";
+            }
+            buffer_write(buf, buffer_u8, hi * 16 + lo);
+            i += 3;
+        } else if (ch == "+") {
+            buffer_write(buf, buffer_u8, 32);
+            i++;
+        } else {
+            buffer_write(buf, buffer_u8, ord(ch));
+            i++;
+        }
+    }
+    buffer_write(buf, buffer_u8, 0);
+    buffer_seek(buf, buffer_seek_start, 0);
+    var result = buffer_read(buf, buffer_string);
+    buffer_delete(buf);
+    return result;
+}
+
+function settings_format_size(bytes) {
+    if (bytes >= 1024 * 1024) return string_format(bytes / 1024 / 1024, 1, 1) + " MB";
+    if (bytes >= 1024) return string_format(bytes / 1024, 1, 1) + " KB";
+    return string(bytes) + " B";
+}
+
+function settings_directory_size(path) {
+    var total = 0;
+    var full = path + "/*";
+    var items = [];
+    var item = file_find_first(full, fa_directory | fa_readonly | fa_hidden | fa_sysfile);
+    while (item != "") {
+        array_push(items, item);
+        item = file_find_next();
+    }
+    file_find_close();
+
+    for (var i = 0; i < array_length(items); i++) {
+        var child_name = items[i];
+        if (directory_exists(path + "/" + child_name)) {
+            total += settings_directory_size(path + "/" + child_name);
+        } else {
+            var child_file = file_bin_open(path + "/" + child_name, 0);
+            if (child_file >= 0) {
+                total += file_bin_size(child_file);
+                file_bin_close(child_file);
+            }
+        }
+    }
+    return total;
+}
+
+function settings_delete_directory(path) {
+    var full = path + "/*";
+    var items = [];
+    var item = file_find_first(full, fa_directory | fa_readonly | fa_hidden | fa_sysfile);
+    while (item != "") {
+        array_push(items, item);
+        item = file_find_next();
+    }
+    file_find_close();
+
+    for (var i = 0; i < array_length(items); i++) {
+        var child_name = items[i];
+        var child = path + "/" + child_name;
+        if (directory_exists(child)) {
+            settings_delete_directory(child);
+            directory_destroy(child);
+        } else {
+            file_delete(child);
+        }
+    }
+}
+
+function settings_clear_room_files() {
+    var dir = working_directory + "chatroom_files";
+    if (directory_exists(dir)) {
+        settings_delete_directory(dir);
+    }
+    file_delete(dir + "/uploads.bin");
+}
+function ui_paper() { return make_color_rgb(238, 238, 230); }
+function ui_paper_deep() { return make_color_rgb(224, 225, 216); }
+function ui_ink() { return make_color_rgb(31, 34, 48); }
+function ui_muted() { return make_color_rgb(97, 101, 122); }
+function ui_line() { return make_color_rgb(191, 194, 204); }
+function ui_accent() { return make_color_rgb(61, 86, 160); }
+function ui_accent_dark() { return make_color_rgb(44, 65, 128); }
+function ui_bar() { return make_color_rgb(31, 34, 48); }
+function ui_bar_sub() { return make_color_rgb(185, 178, 162); }
+function ui_field() { return make_color_rgb(246, 246, 239); }
+function ui_hover() { return make_color_rgb(220, 223, 233); }
+function ui_danger() { return make_color_rgb(139, 61, 74); }
+
+function ui_notify(text, duration_ms = 2600) {
+    global.ui_notice_text = string_replace_all(
+        string_replace_all(string(text), "\r", " "), "\n", "  "
+    );
+    global.ui_notice_until = current_time + duration_ms;
+}
+
+function draw_ui_notice() {
+    if (!variable_global_exists("ui_notice_text")
+        || current_time >= global.ui_notice_until
+        || global.ui_notice_text == "") return;
+
+    draw_set_alpha(0.94);
+    draw_set_color(ui_paper());
+    draw_rectangle(20, 46, 620, 82, false);
+    draw_set_color(ui_accent());
+    draw_rectangle(20, 46, 620, 82, true);
+    draw_set_alpha(1);
+    draw_set_color(ui_ink());
+    draw_set_font(font1);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    var notice_text = global.ui_notice_text;
+    while (string_length(notice_text) > 0
+        && string_width_mixed(notice_text, font_mc, font1) > 580) {
+        notice_text = string_delete(notice_text, string_length(notice_text), 1);
+    }
+    if (notice_text != global.ui_notice_text) notice_text += "...";
+    draw_text_mixed(320, 64, notice_text, font_mc, font1, 16);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+function draw_ui_confirm_dialog(title, prompt, ok_hover, cancel_hover) {
+    draw_set_alpha(0.35);
+    draw_set_color(ui_ink());
+    draw_rectangle(0, 0, 640, 400, false);
+    draw_set_alpha(1);
+    draw_set_color(ui_paper());
+    draw_rectangle(110, 110, 530, 292, false);
+    draw_set_color(ui_line());
+    draw_rectangle(110, 110, 530, 292, true);
+    draw_set_color(ui_ink());
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_text_mixed(134, 132, title, font_mc, font1, 22);
+    draw_set_color(ui_muted());
+    draw_text_mixed(134, 168, prompt, font_mc, font1, 20);
+    var buttons = ui_name_dialog_rects();
+    draw_ui_button(buttons.ok[0], buttons.ok[1],
+        buttons.ok[2], buttons.ok[3], "确定", ok_hover, 61, 86, 160);
+    draw_ui_button(buttons.cancel[0], buttons.cancel[1],
+        buttons.cancel[2], buttons.cancel[3], "取消", cancel_hover, 238, 238, 230);
 }

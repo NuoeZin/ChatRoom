@@ -2,12 +2,12 @@
 <resources>
     <string name="app_name">ChatRoom</string>
     <string name="main_title">简易聊天室</string>
-    <string name="main_subtitle">局域网  |  即开即聊</string>
-    <string name="main_notice">注意事项：\n&gt; 如果在聊天室中无法发送消息\n&gt; 可能是网络连接中断\n&gt; 或服务器暂时不可用</string>
+    <string name="main_notice">&gt; 如果在聊天室中无法发送消息\n&gt; 可能是网络连接中断\n&gt; 或服务器暂时不可用</string>
     <string name="create_room">创建聊天室</string>
     <string name="join_room">加入聊天室</string>
     <string name="main_footer">其他设备可在房间列表中发现此房间</string>
-    <string name="version_footer">ChatRoom Android  |  v2.3</string>
+    <string name="version_footer">ChatRoom  |  v2.4</string>
+    <string name="version_short">v2.4</string>
     <string name="about">关于</string>
     <string name="back">返回</string>
     <string name="refresh">刷新</string>
@@ -15,7 +15,7 @@
     <string name="room_list">房间列表</string>
     <string name="lan">局域网</string>
     <string name="searching_rooms">正在搜索局域网房间</string>
-    <string name="search_help">请确认设备连接同一 WiFi，或点击右上角手动连接直接填写地址。</string>
+    <string name="search_help">请确认设备连接同一 WiFi，或点击右上角手动连接直接填写地址</string>
     <string name="found_rooms">发现 %1$d 个房间</string>
     <string name="tap_room">点击卡片加入</string>
     <string name="people_count">%1$d 人</string>
@@ -37,13 +37,13 @@
     <string name="room_name_required">房间名称不能为空</string>
     <string name="required_field">不能为空</string>
     <string name="create_room_title">创建聊天室</string>
-    <string name="create_room_prompt">为房间取一个容易识别的名称。其他设备会在同一 WiFi 下自动发现它。</string>
+    <string name="create_room_prompt">为房间取一个容易识别的名称。其他设备会在同一 WiFi 下自动发现它</string>
     <string name="creating_room">正在创建房间...</string>
     <string name="create_failed">无法创建房间，6510 端口可能被占用</string>
     <string name="join_room_title">加入聊天室</string>
-    <string name="enter_room_hint">输入房主昵称；留空将使用「房主」。</string>
+    <string name="enter_room_hint">输入房主昵称；留空将使用「房主」</string>
     <string name="manual_title">手动连接</string>
-    <string name="manual_prompt">输入主机 IP；端口默认为 6510。</string>
+    <string name="manual_prompt">输入主机 IP；端口默认为 6510</string>
     <string name="manual_check_failed">手动连接未检测到服务，检查是否正确或者运行</string>
     <string name="address">IP 或 IP:端口</string>
     <string name="invalid_address">地址不能为空</string>
@@ -67,9 +67,9 @@
     <string name="enter_chat">进入聊天室</string>
     <string name="close_room">关闭房间</string>
     <string name="close_room_title">关闭房间？</string>
-    <string name="close_room_message">关闭后，房间会从其他设备的列表中消失，所有在线连接将断开。</string>
+    <string name="close_room_message">关闭后，房间会从其他设备的列表中消失，所有在线连接将断开</string>
     <string name="leave_chat_title">离开聊天室？</string>
-    <string name="leave_chat_message">离开后会断开当前连接。</string>
+    <string name="leave_chat_message">离开后会断开当前连接</string>
     <string name="keep_chatting">继续聊天</string>
     <string name="chat_hint">输入消息...</string>
     <string name="send">发送</string>
@@ -88,12 +88,12 @@
     <string name="system_joined">%1$s已加入</string>
     <string name="system_left">%1$s已离开</string>
     <string name="about_title">关于本软件</string>
-    <string name="about_description">无需中心服务器。任何一台设备都可以创建房间，同一局域网内的其他设备通过自动发现或手动输入地址加入。</string>
+    <string name="about_description">无需中心服务器。任何一台设备都可以创建房间，同一局域网内的其他设备通过自动发现或手动输入地址加入</string>
     <string name="github_repo">GitHub 仓库</string>
     <string name="copy_link">复制仓库地址</string>
     <string name="link_copied">GitHub 地址已复制</string>
     <string name="android_version">Android 移动版</string>
-    <string name="based_on">基于 ChatRoom v2.3</string>
+    <string name="based_on">基于 ChatRoom v2.4</string>
     <string name="local_lan_chat">本地局域网聊天室</string>
     <string name="manual_room">手动连接</string>
     <string name="unavailable_room">该房间已失去响应，请刷新列表</string>
@@ -101,4 +101,41 @@
     <string name="lan_discovered_room">局域网房间</string>
     <string name="host_nickname">房主</string>
     <string name="room_closed_by_host">房主房间已经关闭</string>
+    <string name="send_file">发送文件</string>
+    <string name="file_transfer">文件传输</string>
+    <string name="file_transfer_upload">上传</string>
+    <string name="file_transfer_download">下载</string>
+    <string name="file_transfer_preparing">正在准备文件传输</string>
+    <string name="file_transfer_progress">正在传输</string>
+    <string name="file_transfer_complete">传输完成</string>
+    <string name="file_transfer_failed">文件传输失败</string>
+    <string name="file_percent">%1$d%%</string>
+    <string name="open_file_directory">打开文件目录</string>
+    <string name="directory_open_failed">无法打开文件目录</string>
+    <string name="room_password">房间密码</string>
+    <string name="room_password_required">需要房间密码</string>
+    <string name="room_password_prompt">房主为该房间设置了密码，请输入后加入</string>
+    <string name="room_password_help">设置后，新建房间需要输入此密码才能加入；留空则无需密码</string>
+    <string name="appearance">外观</string>
+    <string name="font_help">所有界面统一使用系统字体</string>
+    <string name="global_font">系统字体</string>
+    <string name="change">更改</string>
+    <string name="select_font">选择全局字体</string>
+    <string name="room_defaults">房间默认设置</string>
+    <string name="file_sharing_enabled">启用文件分享</string>
+    <string name="file_sharing_help">仅对之后新建的房间生效。加入其他房间时，文件按钮由该房间的开关决定</string>
+    <string name="file_storage">房间文件</string>
+    <string name="file_usage">当前房间临时文件占用：%1$s</string>
+    <string name="clear_room_files">清理房间文件</string>
+    <string name="clear_room_files_confirm">将删除本机房间中保存的临时文件。已经保存到其他目录的下载文件不会受影响</string>
+    <string name="clear">清理</string>
+    <string name="room_files_cleared">房间临时文件已清理</string>
+    <string name="file_progress">%1$s\n%2$d%%</string>
+    <string name="file_warning_title">可执行文件警告</string>
+    <string name="file_warning_message">%1$s 可能是可执行文件。只下载你信任的文件，不要直接运行来源不明的程序</string>
+    <string name="continue_download">仍然下载</string>
+    <string-array name="font_names">
+        <item>Minecraft 像素字体</item>
+        <item>系统无衬线字体</item>
+    </string-array>
 </resources>

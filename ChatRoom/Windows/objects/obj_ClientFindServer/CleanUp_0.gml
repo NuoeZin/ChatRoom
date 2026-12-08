@@ -1,4 +1,3 @@
-// 清理所有数据结构和网络资源
 if (ds_exists(server_list, ds_type_list)) {
     ds_list_destroy(server_list);
 }
@@ -25,7 +24,6 @@ if (broadcast_server >= 0) {
     network_destroy(socket_id);
 }
 
-// 清理连接前检测使用的临时套接字
 if (join_check_socket >= 0) {
     network_destroy(join_check_socket);
     join_check_socket = noone;

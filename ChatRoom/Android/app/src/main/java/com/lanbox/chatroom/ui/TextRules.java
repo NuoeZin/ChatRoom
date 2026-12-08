@@ -8,18 +8,22 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.text.style.TypefaceSpan;
+import android.graphics.Typeface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import com.lanbox.chatroom.R;
-
 public final class TextRules {
+    private static volatile boolean globalSystemFont;
+
     private TextRules() {
     }
 
     public static void installTree(View root) {
+        applyGlobalTypeface(root);
+        refreshFontSpans(root);
         if (root instanceof EditText) {
             installInput((EditText) root);
         }
@@ -27,6 +31,40 @@ public final class TextRules {
             ViewGroup group = (ViewGroup) root;
             for (int i = 0; i < group.getChildCount(); i++) {
                 installTree(group.getChildAt(i));
+            }
+        }
+    }
+
+    public static void refreshFontTree(View root) {
+        applyGlobalTypeface(root);
+        refreshFontSpans(root);
+    }
+
+    private static void refreshFontSpans(View root) {
+        if (root instanceof TextView) {
+            CharSequence text = ((TextView) root).getText();
+            if (text instanceof Spannable) {
+                applySystemFonts((Spannable) text);
+            }
+        }
+    }
+
+    public static void setFontMode(String mode) {
+        globalSystemFont = true;
+    }
+
+    public static boolean isGlobalSystemFont() {
+        return globalSystemFont;
+    }
+
+    private static void applyGlobalTypeface(View view) {
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            int style = text.getTypeface() == null
+                    ? Typeface.NORMAL : text.getTypeface().getStyle();
+            Typeface typeface = Typeface.SANS_SERIF;
+            if (typeface != null) {
+                text.setTypeface(typeface, style);
             }
         }
     }
@@ -102,6 +140,17 @@ public final class TextRules {
         SystemFontSpan[] previous = text.getSpans(0, text.length(), SystemFontSpan.class);
         for (SystemFontSpan span : previous) {
             text.removeSpan(span);
+        }
+        if (globalSystemFont) {
+            if (text.length() > 0) {
+                text.setSpan(
+                        new SystemFontSpan(),
+                        0,
+                        text.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                );
+            }
+            return;
         }
 
         String value = text.toString();

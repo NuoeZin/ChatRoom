@@ -24,6 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="发现广播间隔秒数（覆盖配置）")
     parser.add_argument("--max-users", "-m", type=int, default=None,
                         help="人数上限，0 表示不限制（覆盖配置）")
+    parser.add_argument("--password", default=None,
+                        help="加入房间所需密码（覆盖配置；空字符串表示无密码）")
     broadcast_group = parser.add_mutually_exclusive_group()
     broadcast_group.add_argument(
         "--broadcast", dest="broadcast_enabled", action="store_true",
@@ -50,6 +52,8 @@ def main(argv=None):
         cfg.max_users = max(0, args.max_users)
     if args.broadcast_enabled is not None:
         cfg.broadcast_enabled = args.broadcast_enabled
+    if args.password is not None:
+        cfg.room_password = args.password.strip()[:128]
 
     if not (1 <= cfg.port <= 65535):
         cfg.port = 6510
@@ -58,8 +62,12 @@ def main(argv=None):
 
     limit = "不限" if cfg.max_users <= 0 else str(cfg.max_users)
     broadcast = "开启" if cfg.broadcast_enabled else "关闭"
-    print("[配置] 房间名称={}  TCP={}  UDP={}  广播={}  人数上限={}".format(
-        cfg.room_name, cfg.port, cfg.broadcast_port, broadcast, limit))
+    files = "开启" if cfg.file_enabled else "关闭"
+    print(
+        "[配置] 房间名称={}  TCP={}  UDP={}  广播={}  文件={}  人数上限={}".format(
+            cfg.room_name, cfg.port, cfg.broadcast_port, broadcast, files, limit
+        )
+    )
 
     server = ChatRoomServer(
         cfg.room_name,
@@ -68,5 +76,12 @@ def main(argv=None):
         interval=cfg.interval,
         max_users=cfg.max_users,
         broadcast_enabled=cfg.broadcast_enabled,
+        room_password=cfg.room_password,
+        file_enabled=cfg.file_enabled,
+        max_file_mb=cfg.max_file_mb,
+        room_quota_mb=cfg.room_quota_mb,
+        file_ttl_min=cfg.file_ttl_min,
+        max_files=cfg.max_files,
+        message_log_enabled=cfg.message_log_enabled,
     )
     server.start()

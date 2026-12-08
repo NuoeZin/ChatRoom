@@ -5,17 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
+    <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="centerCrop"
-        android:src="@drawable/bg_chatroom" />
+        android:background="@color/paper_deep" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_dim_overlay" />
+        android:background="@android:color/transparent" />
 
     <LinearLayout
         android:id="@+id/content"
@@ -61,7 +59,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/room_list"
-                    android:textColor="@color/text_on_dark"
+                    android:textColor="@color/bar_fg"
                     android:textSize="19sp"
                     android:textStyle="bold" />
 
@@ -112,7 +110,7 @@
                     android:layout_marginTop="24dp"
                     android:gravity="center"
                     android:text="@string/searching_rooms"
-                    android:textColor="@color/text_on_dark"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -123,7 +121,7 @@
                     android:gravity="center"
                     android:lineSpacingExtra="4dp"
                     android:text="@string/search_help"
-                    android:textColor="@color/text_muted_dark"
+                    android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
             </LinearLayout>
         </FrameLayout>
@@ -146,14 +144,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/text_on_dark"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/tap_room"
-                android:textColor="@color/text_muted_dark"
+                android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
@@ -162,7 +160,7 @@
         android:id="@+id/progressOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#B80B1220"
+        android:background="#CCE0E1D8"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
@@ -188,7 +186,7 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="@string/connecting"
-                android:textColor="@color/text_on_dark"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
         </LinearLayout>
     </FrameLayout>

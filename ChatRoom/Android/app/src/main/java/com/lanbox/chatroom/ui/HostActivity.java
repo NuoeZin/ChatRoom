@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -76,8 +77,12 @@ public final class HostActivity extends BaseActivity implements RoomHost.Listene
         View infoTab = findViewById(R.id.infoTab);
         View membersTab = findViewById(R.id.membersTab);
         TabLayout tabs = findViewById(R.id.roomTabs);
-        tabs.addTab(tabs.newTab().setText(R.string.room_info));
-        tabs.addTab(tabs.newTab().setText(R.string.room_members));
+        TabLayout.Tab infoNav = tabs.newTab().setText(R.string.room_info);
+        TabLayout.Tab membersNav = tabs.newTab().setText(R.string.room_members);
+        tabs.addTab(infoNav);
+        tabs.addTab(membersNav);
+        setTabWidth(infoNav);
+        setTabWidth(membersNav);
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -109,6 +114,14 @@ public final class HostActivity extends BaseActivity implements RoomHost.Listene
         updateSnapshot(host.snapshot());
     }
 
+    private void setTabWidth(TabLayout.Tab tab) {
+        int width = Math.round(112 * getResources().getDisplayMetrics().density);
+        tab.view.setMinimumWidth(width);
+        ViewGroup.LayoutParams params = tab.view.getLayoutParams();
+        params.width = width;
+        tab.view.setLayoutParams(params);
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -135,7 +148,6 @@ public final class HostActivity extends BaseActivity implements RoomHost.Listene
 
     @Override
     public void onMessage(ChatMessage message) {
-        // Chat history is consumed by ChatActivity.
     }
 
     private void updateSnapshot(RoomHost.Snapshot snapshot) {

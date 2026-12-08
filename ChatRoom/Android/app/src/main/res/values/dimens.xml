@@ -4,5 +4,5 @@
     <dimen name="card_padding">18dp</dimen>
     <dimen name="card_radius">18dp</dimen>
     <dimen name="button_height">54dp</dimen>
-    <dimen name="toolbar_height">68dp</dimen>
+    <dimen name="toolbar_height">76dp</dimen>
 </resources>
