@@ -37,7 +37,6 @@ if (naming_active) {
             socket_list = ds_list_create();
             name_list = ds_list_create();
             ip_list = ds_list_create();
-            auth_list = ds_list_create();
             recv_buffers = ds_map_create();
             recv_lengths = ds_map_create();
             last_seen = ds_list_create();

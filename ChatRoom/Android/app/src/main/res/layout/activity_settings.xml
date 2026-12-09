@@ -198,34 +198,6 @@
                             android:textColor="@color/text_muted_dark"
                             android:textSize="12sp" />
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/passwordLayout"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="18dp"
-                            android:hint="@string/room_password"
-                            app:boxStrokeColor="@color/brand_blue_light"
-                            app:hintTextColor="@color/text_muted_dark"
-                            >
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/passwordInput"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textPassword"
-                                android:maxLength="128"
-                                android:textColor="@color/text_on_dark"
-                                android:textSize="15sp" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/room_password_help"
-                            android:textColor="@color/text_muted_dark"
-                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <LinearLayout

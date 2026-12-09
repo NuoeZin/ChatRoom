@@ -90,18 +90,15 @@ public final class RoomHost implements AutoCloseable {
         final OutputStream output;
         final ArrayBlockingQueue<String> sendQueue = new ArrayBlockingQueue<>(64);
         volatile String name;
-        volatile boolean authenticated;
         volatile boolean fileCapable;
         volatile boolean closed;
         volatile long lastSeen = SystemClock.elapsedRealtime();
 
-        ClientConnection(Socket socket, InputStream input, OutputStream output,
-                         boolean authenticated) {
+        ClientConnection(Socket socket, InputStream input, OutputStream output) {
             this.socket = socket;
             this.address = socket.getInetAddress().getHostAddress();
             this.input = input;
             this.output = output;
-            this.authenticated = authenticated;
         }
 
         boolean enqueue(String message) {
@@ -171,7 +168,6 @@ public final class RoomHost implements AutoCloseable {
     private final String roomName;
     private final String roomId;
     private final boolean fileEnabled;
-    private final String password;
     private final File fileDirectory;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Set<ClientConnection> clients = ConcurrentHashMap.newKeySet();
@@ -193,14 +189,11 @@ public final class RoomHost implements AutoCloseable {
     private Thread broadcastThread;
     private Thread maintenanceThread;
 
-    public RoomHost(Context context, String roomName, boolean fileEnabled,
-                    String password) {
+    public RoomHost(Context context, String roomName, boolean fileEnabled) {
         String value = roomName == null ? "" : roomName.trim();
         this.roomName = Protocol.sanitizeRoomName(value);
         this.roomId = Protocol.roomId();
         this.fileEnabled = fileEnabled;
-        String secret = password == null ? "" : password.trim();
-        this.password = secret.length() > 128 ? secret.substring(0, 128) : secret;
         this.fileDirectory = new File(context.getCacheDir(), "chatroom_files");
         if (fileEnabled) {
             fileDirectory.mkdirs();
@@ -371,7 +364,7 @@ public final class RoomHost implements AutoCloseable {
                 return;
             }
 
-            client = new ClientConnection(socket, input, output, password.isEmpty());
+            client = new ClientConnection(socket, input, output);
             clients.add(client);
             ClientConnection active = client;
             Thread sender = new Thread(
@@ -382,9 +375,6 @@ public final class RoomHost implements AutoCloseable {
             sender.start();
 
             client.enqueue("&hello=v24");
-            if (!client.authenticated) {
-                client.enqueue("&authreq=1");
-            }
             handleClientMessage(client, first);
             socket.setSoTimeout(30000);
 
@@ -444,19 +434,6 @@ public final class RoomHost implements AutoCloseable {
             return;
         }
 
-        if (!client.authenticated) {
-            if (message.startsWith("&auth=")) {
-                String provided = message.substring(6);
-                if (constantTimeEquals(provided, password)) {
-                    client.authenticated = true;
-                    client.enqueue("&authok=1");
-                } else {
-                    client.enqueue("&autherr=房间密码错误");
-                }
-            }
-            return;
-        }
-
         if (client.name == null) {
             if (message.startsWith("&name=")) {
                 String name = Protocol.sanitizeName(message.substring(6));
@@ -476,8 +453,7 @@ public final class RoomHost implements AutoCloseable {
                 broadcast(notice, false);
                 appendMessage(ChatMessage.system(name + "已加入"));
                 broadcastCount();
-                client.enqueue("&roominfo=file=" + (fileEnabled ? 1 : 0)
-                        + ",password=" + (password.isEmpty() ? 0 : 1));
+                client.enqueue("&roominfo=file=" + (fileEnabled ? 1 : 0));
                 notifySnapshot();
             }
             return;
@@ -537,7 +513,7 @@ public final class RoomHost implements AutoCloseable {
         }
         String payload = "&sern=" + roomName + "|" + registeredCount() + "|"
                 + Protocol.DEFAULT_PORT + "|" + roomId + "|"
-                + (password.isEmpty() ? 0 : 1) + "|" + (fileEnabled ? 1 : 0);
+                + (fileEnabled ? 1 : 0);
         byte[] data = Protocol.smallFrame(payload);
         try {
             socket.send(new DatagramPacket(

@@ -15,7 +15,6 @@ broadcast_socket = noone;
 socket_list = noone;
 name_list = noone;
 ip_list = noone;
-auth_list = noone;
 recv_buffers = noone;
 recv_lengths = noone;
 last_seen = noone;
@@ -220,7 +219,6 @@ server_detach_socket = function(_csock) {
     ds_list_delete(socket_list, idx);
     ds_list_delete(name_list, idx);
     ds_list_delete(ip_list, idx);
-    ds_list_delete(auth_list, idx);
     ds_list_delete(last_seen, idx);
 };
 
@@ -391,20 +389,6 @@ server_process_message = function(_csock, _message) {
         return;
     }
 
-    if (!auth_list[| idx]) {
-        if (string_starts_with(_message, "&auth=")) {
-            if (global.settings_room_password == ""
-                || string_copy(_message, 7, string_length(_message) - 6)
-                   == global.settings_room_password) {
-                auth_list[| idx] = true;
-                server_send_text(_csock, "&authok=1");
-            } else {
-                server_send_text(_csock, "&autherr=房间密码错误");
-            }
-        }
-        return;
-    }
-
     if (name_list[| idx] == "") {
         if (string_starts_with(_message, "&name=")) {
             var gotname = server_sanitize_name(
@@ -422,9 +406,7 @@ server_process_message = function(_csock, _message) {
             server_broadcast_text("&coly=" + gotname + "已加入");
             server_send_text(_csock, "&count=" + string(server_registered_count()));
             server_send_text(_csock,
-                "&roominfo=file=" + (global.settings_file_enabled ? "1" : "0")
-                + ",password="
-                + (global.settings_room_password == "" ? "0" : "1"));
+                "&roominfo=file=" + (global.settings_file_enabled ? "1" : "0"));
             alarm_set(0, 1);
         }
         return;

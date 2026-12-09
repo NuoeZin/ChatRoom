@@ -56,8 +56,7 @@ public final class MainActivity extends BaseActivity {
                 RoomHost host = new RoomHost(
                         this,
                         roomName,
-                        AppSettings.fileEnabled(this),
-                        AppSettings.roomPassword(this)
+                        AppSettings.fileEnabled(this)
                 );
                 host.start();
                 runOnUiThread(() -> {

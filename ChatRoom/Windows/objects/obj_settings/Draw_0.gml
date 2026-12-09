@@ -61,31 +61,11 @@ if (settings_tab == 0) {
         draw_rectangle(544, 190, 556, 202, false);
     }
 
-    draw_set_color(ui_muted());
-    draw_text_mixed(48, 228, "留空密码时，其他设备可以直接加入房间",
-        font_mc, font1, 18);
-    draw_set_color(ui_ink());
-    draw_text_mixed(48, 270, "房间密码", font_mc, font1, 20);
-    draw_set_color(ui_field());
-    draw_rectangle(176, 258, 592, 294, false);
-    draw_set_color(settings_password_editing ? ui_accent() : ui_line());
-    draw_rectangle(176, 258, 592, 294, true);
-    var password_value = "";
-    if (global.settings_room_password != "") {
-        password_value = string_repeat("*", string_length(global.settings_room_password));
-    }
-    draw_set_color(ui_ink());
-    draw_text_mixed(188, 268, password_value, font_mc, font1, 20);
-    if (settings_password_editing && ((current_time div 500) mod 2 == 0)) {
-        var cx = 188 + string_width_mixed(password_value, font_mc, font1);
-        draw_rectangle(cx, 266, cx + 1, 286, false);
-    }
-
     draw_set_color(ui_accent());
-    draw_text_mixed(48, 312, "房间文件", font_mc, font1, 20);
+    draw_text_mixed(48, 246, "房间文件", font_mc, font1, 20);
     var usage = settings_directory_size(working_directory + "chatroom_files");
     draw_set_color(ui_muted());
-    draw_text_mixed(48, 336, "临时占用：" + settings_format_size(usage),
+    draw_text_mixed(48, 270, "临时占用：" + settings_format_size(usage),
         font_mc, font1, 20);
 
     var clear_hover = point_in_rectangle(mouse_x, mouse_y,

@@ -77,7 +77,7 @@ if (file_confirm_active) {
 }
 
 // 如果旧版房主没有 hello，连接后稍等片刻再按旧协议注册
-if (registration_pending && !registration_sent && !auth_active) {
+if (registration_pending && !registration_sent) {
     send_name_registration();
 }
 
@@ -113,34 +113,6 @@ if (info_active) {
         chat_draft = "";
     }
 
-    exit;
-}
-
-if (auth_active) {
-    auth_text = ui_name_dialog_update_text(auth_text, 128);
-    var auth_rects = ui_name_dialog_rects();
-    var auth_ok = mouse_check_button_pressed(mb_left) &&
-        point_in_rectangle(mouse_x, mouse_y,
-            auth_rects.ok[0], auth_rects.ok[1],
-            auth_rects.ok[2], auth_rects.ok[3]);
-    var auth_cancel = mouse_check_button_pressed(mb_left) &&
-        point_in_rectangle(mouse_x, mouse_y,
-            auth_rects.cancel[0], auth_rects.cancel[1],
-            auth_rects.cancel[2], auth_rects.cancel[3]);
-    if (auth_ok || keyboard_check_pressed(vk_enter)) {
-        if (auth_text == "") {
-            auth_error = "请输入房间密码";
-        } else if (client_send_protocol("&auth=" + auth_text)) {
-            auth_error = "";
-        }
-    } else if (auth_cancel || keyboard_check_pressed(vk_escape)) {
-        global.chat_input_blocked = false;
-if (socket != noone && !file_dialog_active) {
-            network_destroy(socket);
-            socket = noone;
-        }
-        room_goto(RoomCchoose);
-    }
     exit;
 }
 

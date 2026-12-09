@@ -15,9 +15,6 @@ file_dialog_active = false;
 host_chat_window = variable_global_exists("host_chat_window") && global.host_chat_window;
 host_window_registered = false;
 
-auth_active = false;
-auth_text = "";
-auth_error = "";
 registration_pending = false;
 registration_sent = false;
 hello_received = false;
@@ -135,7 +132,7 @@ close_transfer_panel = function() {
     if (!transfer_panel_active) return;
     transfer_panel_active = false;
     global.chat_input_blocked = false;
-    if (!info_active && !auth_active && !naming_active && !file_confirm_active) {
+    if (!info_active && !naming_active && !file_confirm_active) {
         create_chat_textbox(chat_draft);
         chat_draft = "";
     }
@@ -408,23 +405,6 @@ process_server_message = function(_message) {
     if (string_starts_with(_message, "&sern=")) return;
     if (string_starts_with(_message, "&hello=")) {
         hello_received = true;
-        return;
-    }
-    if (string_starts_with(_message, "&authreq=")) {
-        auth_active = true;
-        auth_text = "";
-        auth_error = "";
-        naming_active = false;
-        return;
-    }
-    if (string_starts_with(_message, "&authok=")) {
-        auth_active = false;
-        send_name_registration();
-        return;
-    }
-    if (string_starts_with(_message, "&autherr=")) {
-        auth_active = true;
-        auth_error = string_copy(_message, 10, string_length(_message) - 9);
         return;
     }
     if (string_starts_with(_message, "&nameerr=")) {

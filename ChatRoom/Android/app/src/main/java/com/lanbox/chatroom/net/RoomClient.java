@@ -35,12 +35,6 @@ public final class RoomClient implements AutoCloseable {
 
         void onDisconnected(String reason);
 
-        default void onPasswordRequired() {
-        }
-
-        default void onPasswordRejected(String reason) {
-        }
-
         default void onNameRejected(String reason) {
         }
 
@@ -87,7 +81,6 @@ public final class RoomClient implements AutoCloseable {
     private volatile boolean running;
     private volatile boolean connected;
     private volatile boolean registrationSent;
-    private volatile boolean roomReady;
     private volatile boolean fileEnabled;
     private volatile Socket socket;
     private volatile OutputStream output;
@@ -137,7 +130,7 @@ public final class RoomClient implements AutoCloseable {
             Protocol.write(output, "&ping=boot", false);
             postConnected();
             startHeartbeat();
-            heartbeat.schedule(() -> registerIfReady(true), 700, TimeUnit.MILLISECONDS);
+            heartbeat.schedule(this::registerIfReady, 700, TimeUnit.MILLISECONDS);
 
             Protocol.MessageStream stream = new Protocol.MessageStream();
             byte[] buffer = new byte[8192];
@@ -192,20 +185,7 @@ public final class RoomClient implements AutoCloseable {
             return;
         }
         if (message.startsWith("&hello=")) {
-            roomReady = true;
-            return;
-        }
-        if (message.startsWith("&authreq=")) {
-            roomReady = true;
-            postPasswordRequired();
-            return;
-        }
-        if (message.startsWith("&authok=")) {
-            registerIfReady(true);
-            return;
-        }
-        if (message.startsWith("&autherr=")) {
-            postPasswordRejected(message.substring(9));
+            registerIfReady();
             return;
         }
         if (message.startsWith("&nameerr=")) {
@@ -287,8 +267,8 @@ public final class RoomClient implements AutoCloseable {
         }
     }
 
-    private void registerIfReady(boolean authenticated) {
-        if (!connected || registrationSent || (!authenticated && !roomReady)) {
+    private void registerIfReady() {
+        if (!connected || registrationSent) {
             return;
         }
         registrationSent = true;
@@ -297,20 +277,6 @@ public final class RoomClient implements AutoCloseable {
                 sendRaw("&name=" + nickname);
             } catch (IOException error) {
                 registrationSent = false;
-                postDisconnected("与服务器的连接已断开");
-                close();
-            }
-        });
-    }
-
-    public void submitPassword(String password) {
-        if (!connected) {
-            return;
-        }
-        sender.execute(() -> {
-            try {
-                sendRaw("&auth=" + (password == null ? "" : password));
-            } catch (IOException error) {
                 postDisconnected("与服务器的连接已断开");
                 close();
             }
@@ -614,20 +580,6 @@ public final class RoomClient implements AutoCloseable {
         Listener target = listener;
         if (target != null) {
             mainHandler.post(() -> target.onMessage(message));
-        }
-    }
-
-    private void postPasswordRequired() {
-        Listener target = listener;
-        if (target != null) {
-            mainHandler.post(target::onPasswordRequired);
-        }
-    }
-
-    private void postPasswordRejected(String reason) {
-        Listener target = listener;
-        if (target != null) {
-            mainHandler.post(() -> target.onPasswordRejected(reason));
         }
     }
 

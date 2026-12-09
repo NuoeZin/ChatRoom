@@ -5,6 +5,9 @@ services:
     container_name: chatroom-server
     restart: unless-stopped
     init: true
+    mem_limit: 450m
+    volumes:
+      - ./config.json:/app/config.json:ro
     ports:
       - "6510:6510/tcp"
       - "6511:6511/udp"

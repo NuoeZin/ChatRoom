@@ -7,7 +7,6 @@ public final class AppSettings {
     private static final String PREFS = "chatroom_settings";
     private static final String KEY_FONT = "font_mode";
     private static final String KEY_FILES = "file_enabled";
-    private static final String KEY_PASSWORD = "room_password";
 
     public static final String FONT_MINECRAFT = "minecraft";
     public static final String FONT_SYSTEM = "system";
@@ -39,15 +38,4 @@ public final class AppSettings {
         preferences(context).edit().putBoolean(KEY_FILES, enabled).apply();
     }
 
-    public static String roomPassword(Context context) {
-        return preferences(context).getString(KEY_PASSWORD, "");
-    }
-
-    public static void setRoomPassword(Context context, String password) {
-        String value = password == null ? "" : password.trim();
-        if (value.length() > 128) {
-            value = value.substring(0, 128);
-        }
-        preferences(context).edit().putString(KEY_PASSWORD, value).apply();
-    }
 }

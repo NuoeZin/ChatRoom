@@ -4,15 +4,15 @@
 
 ## 启动
 
-Windows 下双击 `StartRoom.bat`，或执行：
+在 `RoomServer` 目录执行：
 
-```bat
+```powershell
 python server.py
 ```
 
 命令行参数可以临时覆盖配置文件：
 
-```bat
+```powershell
 python server.py --name "我的房间" --port 6510 --no-broadcast
 ```
 
@@ -28,7 +28,6 @@ python server.py --name "我的房间" --port 6510 --no-broadcast
   "broadcast_enabled": true,
   "interval": 1.0,
   "max_users": 0,
-  "room_password": "",
   "file_enabled": true,
   "max_file_mb": 10,
   "room_quota_mb": 100,
@@ -46,36 +45,37 @@ python server.py --name "我的房间" --port 6510 --no-broadcast
 | `broadcast_enabled` | 是否开启 UDP 局域网广播 |
 | `interval` | 自动广播间隔，最低 0.2 秒 |
 | `max_users` | 人数上限，0 表示不限制 |
-| `room_password` | 加入房间所需密码，空字符串表示无密码 |
 | `file_enabled` | 是否允许房间内文件分享 |
 | `max_file_mb` | 单文件上限（MB） |
 | `room_quota_mb` | 房间临时文件总量上限（MB） |
 | `file_ttl_min` | 临时文件保留时间（分钟） |
 | `max_files` | 同时保留的文件数量上限 |
-| `message_log_enabled` | 是否在控制台记录聊天消息；日志不包含房间密码 |
+| `message_log_enabled` | 是否在控制台记录聊天消息 |
 
 关闭 `broadcast_enabled` 后，服务器不会创建或使用 UDP 发现套接字。客户端仍可通过 TCP 和手动 IP 连接，但不会自动发现该房间
 
 也可以用 `--broadcast` 或 `--no-broadcast` 临时覆盖该设置
 
-Android 客户端在未收到 UDP 广播时会发送 TCP `&discover=1` 探测。服务器会返回与 UDP 广播相同的房间名称、人数、端口、房间 ID、密码和文件能力信息
+Android 客户端在未收到 UDP 广播时会发送 TCP `&discover=1` 探测。服务器会返回与 UDP 广播相同的房间名称、人数、端口、房间 ID 和文件能力信息
 
 ## Docker
 
-```bat
+```powershell
 docker compose up -d --build
 ```
+
+`compose.yaml` 将本地 `config.json` 以只读方式挂载到容器内，修改配置后执行 `docker compose restart` 即可应用。容器内存上限为 450 MB
 
 默认开放 `6510/tcp` 和 `6511/udp`。关闭 UDP 广播时，`6511/udp` 映射可以省略
 
 ## 自检
 
-```bat
+```powershell
 python selftest.py
 ```
 
 自检覆盖连接、昵称注册、聊天、离开通知、UDP 广播、TCP 发现探测、关闭广播及人数上限
-自检同时覆盖密码认证、昵称重名、伪造系统消息、定长帧兼容、在线人数广播、文件上传/下载、SHA-256 校验、文件配额预留和服务器关闭通知
+自检同时覆盖昵称重名、伪造系统消息、定长帧兼容、在线人数广播、文件上传/下载、SHA-256 校验、文件配额预留和服务器关闭通知
 
 ## 协议
 
@@ -84,9 +84,8 @@ python selftest.py
 | 类型 | 格式 |
 |------|------|
 | 昵称注册 | `&name=<昵称>` |
-| 密码认证 | `&auth=<密码>` / `&authok=1` / `&autherr=<原因>` |
 | 昵称错误 | `&nameerr=<原因>` |
-| 房间能力 | `&roominfo=file=1,password=0` |
+| 房间能力 | `&roominfo=file=1` |
 | 在线人数 | `&count=<人数>`，成员加入或离开时向所有已注册客户端广播 |
 | 文件能力 | `&cap=file1` |
 | 文件请求 | `&fileoffer=<文件名>\|<字节数>\|<sha256>` / `&fileok=<ID>\|<令牌>` |

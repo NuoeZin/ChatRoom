@@ -112,10 +112,6 @@
     <string name="file_percent">%1$d%%</string>
     <string name="open_file_directory">打开文件目录</string>
     <string name="directory_open_failed">无法打开文件目录</string>
-    <string name="room_password">房间密码</string>
-    <string name="room_password_required">需要房间密码</string>
-    <string name="room_password_prompt">房主为该房间设置了密码，请输入后加入</string>
-    <string name="room_password_help">设置后，新建房间需要输入此密码才能加入；留空则无需密码</string>
     <string name="appearance">外观</string>
     <string name="font_help">所有界面统一使用系统字体</string>
     <string name="global_font">系统字体</string>

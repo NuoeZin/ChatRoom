@@ -105,7 +105,6 @@ def test_main_protocol():
         port=tcp_port,
         broadcast_port=udp_port,
         interval=0.5,
-        room_password="",
         file_enabled=True,
     )
     threading.Thread(target=server.start, daemon=True).start()
@@ -118,7 +117,7 @@ def test_main_protocol():
         discovered = receive(probe)
         probe.close()
         ok &= check(
-            discovered == "&sern={}|0|{}|{}|0|1".format(
+            discovered == "&sern={}|0|{}|{}|1".format(
                 ROOM_NAME, tcp_port, server.room_id
             ),
             "TCP 发现探测返回完整房间信息",
@@ -227,7 +226,7 @@ def test_main_protocol():
                 text.startswith("&sern={}|".format(ROOM_NAME)),
                 "UDP 发现报文格式正确",
             )
-            ok &= check(text.endswith("|0|1"), "发现报文包含密码与文件能力")
+            ok &= check(text.endswith("|1"), "发现报文包含文件能力")
         except socket.timeout:
             print("  [警告] 未收到 UDP 广播（可能被防火墙拦截）")
     finally:
@@ -237,43 +236,6 @@ def test_main_protocol():
             except OSError:
                 pass
         udp_listener.close()
-        server.stop()
-    return ok
-
-
-def test_password():
-    tcp_port = pick_free_port(socket.SOCK_STREAM)
-    server = ChatRoomServer(
-        "密码房间",
-        port=tcp_port,
-        broadcast_enabled=False,
-        room_password="secret",
-        file_enabled=False,
-    )
-    threading.Thread(target=server.start, daemon=True).start()
-    client = None
-    ok = True
-    try:
-        client = connect_retry(tcp_port)
-        send_text(client, "&ping=boot")
-        ok &= check(receive(client) == "&hello=v24", "密码房间发送 hello")
-        ok &= check(receive(client) == "&authreq=1", "密码房间发送认证请求")
-        ok &= check(receive(client) == "&pong=boot", "匿名心跳仍可用")
-        send_text(client, "&name=Early")
-        try:
-            message = receive(client, 0.5)
-            ok &= check(False, "认证前不能注册昵称：{}".format(message))
-        except socket.timeout:
-            ok &= check(True, "认证前不能注册昵称")
-        send_text(client, "&auth=wrong")
-        ok &= check(receive(client).startswith("&autherr="), "错误密码被拒绝")
-        send_text(client, "&auth=secret")
-        ok &= check(receive(client) == "&authok=1", "正确密码通过认证")
-        send_text(client, "&name=Secure")
-        ok &= check(receive(client) == "&coly=Secure已加入", "认证后可以进入房间")
-    finally:
-        if client is not None:
-            client.close()
         server.stop()
     return ok
 
@@ -432,7 +394,6 @@ def main():
     )
     ok = True
     ok &= test_main_protocol()
-    ok &= test_password()
     ok &= test_max_users()
     ok &= test_fixed_frame_compatibility()
     ok &= test_file_quota_reservation()

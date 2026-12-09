@@ -40,24 +40,20 @@ class Client:
         "buf",
         "send_queue",
         "sender_thread",
-        "authenticated",
         "file_capable",
-        "auth_failures",
         "connected_at",
         "last_seen",
         "closed",
     )
 
-    def __init__(self, sock, addr, authenticated=False):
+    def __init__(self, sock, addr):
         self.sock = sock
         self.addr = addr
         self.name = None
         self.buf = MessageBuffer()
         self.send_queue = queue.Queue(maxsize=64)
         self.sender_thread = None
-        self.authenticated = authenticated
         self.file_capable = False
-        self.auth_failures = 0
         self.connected_at = time.monotonic()
         self.last_seen = self.connected_at
         self.closed = False
@@ -96,7 +92,6 @@ class ChatRoomServer:
         interval=1.0,
         max_users=0,
         broadcast_enabled=True,
-        room_password="",
         file_enabled=True,
         max_file_mb=10,
         room_quota_mb=100,
@@ -110,7 +105,6 @@ class ChatRoomServer:
         self.interval = max(0.2, float(interval))
         self.max_users = max(0, int(max_users))
         self.broadcast_enabled = bool(broadcast_enabled)
-        self.room_password = str(room_password or "")[:128]
         self.file_enabled = bool(file_enabled) and max(0, int(max_file_mb)) > 0
         self.max_file_bytes = max(0, int(max_file_mb)) * 1024 * 1024
         self.room_quota_bytes = max(0, int(room_quota_mb)) * 1024 * 1024
@@ -228,7 +222,6 @@ class ChatRoomServer:
             print("  UDP 端口 : {}   (局域网广播)".format(self.broadcast_port))
         else:
             print("  UDP 广播 : 已关闭")
-        print("  房间密码 : {}".format("已设置" if self.room_password else "无"))
         print(
             "  文件分享 : {}".format(
                 "开启（单文件 {} MB）".format(self.max_file_bytes // 1024 // 1024)
@@ -289,7 +282,7 @@ class ChatRoomServer:
                     pass
                 continue
 
-            client = Client(conn, addr, authenticated=not self.room_password)
+            client = Client(conn, addr)
             self._log("[连接] {}:{}".format(addr[0], addr[1]))
             threading.Thread(
                 target=self._client_loop,
@@ -339,8 +332,6 @@ class ChatRoomServer:
                 client.sender_thread = sender
                 sender.start()
                 self._send_to_client(client, "&hello=v24")
-                if not client.authenticated:
-                    self._send_to_client(client, "&authreq=1")
                 client.buf.feed(bytes(first_data))
                 break
 
@@ -379,24 +370,6 @@ class ChatRoomServer:
 
         if text.startswith("&ping="):
             self._send_to_client(client, "&pong=" + text[6:])
-            return True
-
-        if not client.authenticated:
-            if text.startswith("&auth="):
-                password = text[6:]
-                if secrets.compare_digest(password, self.room_password):
-                    client.authenticated = True
-                    client.auth_failures = 0
-                    self._send_to_client(client, "&authok=1")
-                else:
-                    client.auth_failures += 1
-                    self._send_to_client(client, "&autherr=房间密码错误")
-                    if client.auth_failures >= 3:
-                        return False
-            elif text.startswith("&"):
-                return True
-            else:
-                self._send_to_client(client, "&autherr=请先输入房间密码")
             return True
 
         if client.name is None:
@@ -463,10 +436,7 @@ class ChatRoomServer:
     def _send_room_info(self, client):
         self._send_to_client(
             client,
-            "&roominfo=file={},password={}".format(
-                1 if self.file_enabled else 0,
-                1 if self.room_password else 0,
-            ),
+            "&roominfo=file={}".format(1 if self.file_enabled else 0),
         )
 
     def _broadcast_count(self):
@@ -754,12 +724,11 @@ class ChatRoomServer:
             self._log("[广播] 发送失败：{}".format(exc))
 
     def _discovery_message(self):
-        return "&sern={}|{}|{}|{}|{}|{}".format(
+        return "&sern={}|{}|{}|{}|{}".format(
             self.room_name,
             self._registered_count(),
             self.port,
             self.room_id,
-            1 if self.room_password else 0,
             1 if self.file_enabled else 0,
         )
 

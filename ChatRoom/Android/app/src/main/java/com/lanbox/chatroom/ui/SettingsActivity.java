@@ -12,7 +12,6 @@ import android.widget.CheckBox;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.textfield.TextInputEditText;
 import com.lanbox.chatroom.ChatRoomApp;
 import com.lanbox.chatroom.R;
 import com.lanbox.chatroom.net.AppSettings;
@@ -74,14 +73,6 @@ public final class SettingsActivity extends BaseActivity {
         fileSwitch.setOnCheckedChangeListener((button, checked) ->
                 AppSettings.setFileEnabled(this, checked));
 
-        TextInputEditText password = findViewById(R.id.passwordInput);
-        password.setText(AppSettings.roomPassword(this));
-        password.setOnFocusChangeListener((view, focused) -> {
-            if (!focused) {
-                savePassword(password);
-            }
-        });
-
         fileUsage = findViewById(R.id.fileUsage);
         findViewById(R.id.clearFilesButton).setOnClickListener(view -> confirmClearFiles());
         findViewById(R.id.githubButton).setOnClickListener(view -> {
@@ -100,18 +91,6 @@ public final class SettingsActivity extends BaseActivity {
         ViewGroup.LayoutParams params = tab.view.getLayoutParams();
         params.width = width;
         tab.view.setLayoutParams(params);
-    }
-
-    @Override
-    protected void onPause() {
-        TextInputEditText password = findViewById(R.id.passwordInput);
-        savePassword(password);
-        super.onPause();
-    }
-
-    private void savePassword(TextInputEditText password) {
-        AppSettings.setRoomPassword(this, password.getText() == null
-                ? "" : password.getText().toString());
     }
 
     private void showFontChooser() {

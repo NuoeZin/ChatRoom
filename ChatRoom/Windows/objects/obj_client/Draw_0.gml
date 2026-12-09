@@ -1,6 +1,6 @@
 draw_set_color(ui_paper_deep());
 draw_rectangle(0, 0, room_width, room_height, false);
-var modal_block = room_closed_active || info_active || auth_active
+var modal_block = room_closed_active || info_active
     || naming_active || file_confirm_active || transfer_panel_active;
 draw_set_color(ui_bar());
 draw_rectangle(0, 0, 640, ui_title_bar_height(), false);
@@ -279,18 +279,6 @@ if (transfer_panel_active) {
     draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-}
-
-if (auth_active) {
-    var auth_rects = ui_name_dialog_rects();
-    var auth_ok_hover = point_in_rectangle(mouse_x, mouse_y,
-        auth_rects.ok[0], auth_rects.ok[1], auth_rects.ok[2], auth_rects.ok[3]);
-    var auth_cancel_hover = point_in_rectangle(mouse_x, mouse_y,
-        auth_rects.cancel[0], auth_rects.cancel[1],
-        auth_rects.cancel[2], auth_rects.cancel[3]);
-    draw_ui_name_dialog("房间密码", "该房间需要密码，输入后加入",
-        string_repeat("*", string_length(auth_text)), auth_error,
-        auth_ok_hover, auth_cancel_hover);
 }
 
 if (naming_active) {

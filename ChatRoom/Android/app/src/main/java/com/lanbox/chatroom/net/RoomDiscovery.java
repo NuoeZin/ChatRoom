@@ -127,8 +127,7 @@ public final class RoomDiscovery implements AutoCloseable {
                     players,
                     id,
                     SystemClock.elapsedRealtime(),
-                    parts.length >= 5 && "1".equals(parts[4]),
-                    parts.length >= 6 && "1".equals(parts[5])
+                    parts.length >= 5 && "1".equals(parts[4])
             );
             rooms.put(info.key(), info);
             Log.i("RoomDiscovery", "Found " + info.name + " at " + address + ":" + port);
@@ -267,7 +266,8 @@ public final class RoomDiscovery implements AutoCloseable {
                     port,
                     players,
                     id,
-                    SystemClock.elapsedRealtime()
+                    SystemClock.elapsedRealtime(),
+                    parts.length >= 5 && "1".equals(parts[4])
             );
         } catch (NumberFormatException ignored) {
             return null;

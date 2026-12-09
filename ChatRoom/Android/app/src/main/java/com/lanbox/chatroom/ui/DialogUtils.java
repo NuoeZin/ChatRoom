@@ -102,47 +102,6 @@ public final class DialogUtils {
         return dialog;
     }
 
-    public static AlertDialog passwordInput(Context context, String prompt,
-                                            TextAccepted accepted) {
-        View content = LayoutInflater.from(context).inflate(R.layout.dialog_text_input, null);
-        TextInputLayout layout = content.findViewById(R.id.inputLayout);
-        TextInputEditText edit = content.findViewById(R.id.inputEdit);
-        content.findViewById(R.id.promptText).setVisibility(View.VISIBLE);
-        TextRules.setText(
-                (android.widget.TextView) content.findViewById(R.id.promptText),
-                prompt
-        );
-        layout.setHint(context.getString(R.string.room_password));
-        edit.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(128)});
-        TextRules.installTree(content);
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.room_password_required)
-                .setView(content)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.join, null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                String value = edit.getText() == null ? "" : edit.getText().toString();
-                if (value.isEmpty()) {
-                    layout.setError(context.getString(R.string.required_field));
-                    return;
-                }
-                dialog.dismiss();
-                accepted.accept(value);
-            });
-            edit.requestFocus();
-            dialog.getWindow().setSoftInputMode(
-                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-            );
-            applyWindow(dialog);
-        });
-        return dialog;
-    }
-
     public static ParsedAddress parseAddress(String input) {
         String text = input == null ? "" : input.trim();
         if (text.isEmpty()) {

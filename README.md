@@ -23,8 +23,8 @@ Windows 版支持 Windows 10 及以上 64 位系统；Android 版最低支持 An
 - 支持创建房间、查看成员、发送消息和房主直接进入
 - 支持房间内文件分享；文件内容使用独立 TCP 连接传输，不占用聊天消息通道
 - Windows 聊天历史支持滚轮浏览，长文本按字符自动换行
-- 独立的两页设置界面（设置 / 关于）：全局字体、文件分享开关、新建房间密码、房间临时文件清理和关于图片
-- 房间密码、昵称唯一性、消息长度和缓冲上限等服务端安全限制
+- 独立的两页设置界面（设置 / 关于）：全局字体、文件分享开关、房间临时文件清理和关于图片
+- 昵称唯一性、消息长度和缓冲上限等服务端安全限制
 - UDP 发现被路由器隔离时，可通过 TCP 端口探测房间
 - Server 支持关闭 UDP 广播，同时保留 TCP 聊天和手动连接
 
@@ -86,12 +86,19 @@ Yee:【文件分享】 demo.py 点击可开始下载
 
 房间开启文件分享时，输入框与“发送”按钮之间会显示 `+` 按钮。接收方必须手动选择保存位置
 
+### Android
+
+使用 Android Studio 打开 `ChatRoom/Android` 目录，等待 Gradle Sync 完成后：
+
+1. 选择菜单 `Build > Build APK(s)` 生成 APK。
+2. 正式发行可选择 `Build > Generate Signed Bundle / APK > APK`，按 `ChatRoom/Android/README.md` 配置签名。
+3. Release APK 输出位于 `ChatRoom/Android/app/build/outputs/apk/release/app-release.apk`。
 
 ### Server
 
-```bat
+```powershell
 cd RoomServer
-StartRoom.bat
+python server.py
 ```
 
 配置和命令行说明见 [RoomServer README](RoomServer/README.md)。
@@ -99,7 +106,6 @@ StartRoom.bat
 ## v2.4 协议补充
 
 - 客户端先发送 `&ping=` 或 `&name=` 建立聊天连接；服务端回复 `&hello=v24`
-- 设置密码时，服务端在注册昵称前要求 `&auth=<密码>`，失败返回 `&autherr=`
 - 昵称重复返回 `&nameerr=`；普通聊天中的发送者由服务端按已注册昵称重写
 - 文件能力使用 `&roominfo=file=1` 与 `&cap=file1` 协商
 - 文件上传使用 `&fileoffer=`、`&fileok=` 和第二条 TCP 连接上的 `&up=`

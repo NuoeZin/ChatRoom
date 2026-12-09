@@ -558,18 +558,12 @@ function settings_load() {
     global.settings_loaded = true;
     global.settings_font_mode = 0;
     global.settings_file_enabled = true;
-    global.settings_room_password = "";
 
     if (!file_exists("chatroom_settings.ini")) return;
     ini_open("chatroom_settings.ini");
     global.settings_font_mode = ini_read_real("general", "font_mode", 0);
     global.settings_file_enabled = ini_read_real("general", "file_enabled", 1) != 0;
-    global.settings_room_password = ini_read_string("room", "password", "");
     ini_close();
-
-    if (string_length(global.settings_room_password) > 128) {
-        global.settings_room_password = string_copy(global.settings_room_password, 1, 128);
-    }
 }
 
 function settings_save() {
@@ -577,7 +571,6 @@ function settings_save() {
     ini_open("chatroom_settings.ini");
     ini_write_real("general", "font_mode", global.settings_font_mode);
     ini_write_real("general", "file_enabled", global.settings_file_enabled ? 1 : 0);
-    ini_write_string("room", "password", global.settings_room_password);
     ini_close();
 }
 

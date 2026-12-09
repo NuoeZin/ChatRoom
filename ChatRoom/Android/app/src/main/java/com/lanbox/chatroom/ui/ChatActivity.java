@@ -312,25 +312,6 @@ public final class ChatActivity extends BaseActivity
     }
 
     @Override
-    public void onPasswordRequired() {
-        DialogUtils.passwordInput(
-                this,
-                getString(R.string.room_password_prompt),
-                password -> {
-                    if (roomClient != null) {
-                        roomClient.submitPassword(password);
-                    }
-                }
-        ).show();
-    }
-
-    @Override
-    public void onPasswordRejected(String reason) {
-        Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
-        onPasswordRequired();
-    }
-
-    @Override
     public void onNameRejected(String reason) {
         showDisconnected(reason);
     }

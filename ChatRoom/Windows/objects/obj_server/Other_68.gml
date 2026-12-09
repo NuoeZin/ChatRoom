@@ -21,7 +21,6 @@ if (type == network_type_connect) {
     ds_list_add(socket_list, client);
     ds_list_add(ip_list, ip);
     ds_list_add(name_list, "");
-    ds_list_add(auth_list, global.settings_room_password == "");
     ds_list_add(last_seen, current_time);
     ds_map_add(connection_states, client, "new");
 
@@ -98,9 +97,6 @@ if (type == network_type_data) {
             }
             ds_map_replace(connection_states, csock, "chat");
             server_send_text(csock, "&hello=v24");
-            if (global.settings_room_password != "") {
-                server_send_text(csock, "&authreq=1");
-            }
         }
     }
 
@@ -186,7 +182,6 @@ if (type == network_type_disconnect) {
         ds_list_delete(socket_list, index);
         ds_list_delete(name_list, index);
         ds_list_delete(ip_list, index);
-        ds_list_delete(auth_list, index);
         ds_list_delete(last_seen, index);
     }
     if (ds_map_exists(connection_states, dead_socket)) {
