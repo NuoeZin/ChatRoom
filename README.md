@@ -1,4 +1,4 @@
-ChatRoom
+#ChatRoom
 
 一个简单的局域网聊天室，不需要复杂设置，在同一个局域网内就能发现房间、聊天和分享文件。
 
@@ -8,7 +8,8 @@ Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Materi
 
 <p align="center">
   <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
-</p>##下载
+</p>
+##下载
 
 目前提供 Windows 和 Android 两个版本，可以直接下载使用。
 
