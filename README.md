@@ -8,7 +8,7 @@ Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Materi
 
 <p align="center">
   <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
-</p>下载
+</p>##下载
 
 目前提供 Windows 和 Android 两个版本，可以直接下载使用。
 
@@ -18,7 +18,7 @@ Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Materi
 
 Windows 版支持 Windows 10 及以上的 64 位系统，Android 版最低支持 Android 6.0（API 23）。
 
-功能
+##功能
 
 目前已经实现的功能有：
 
@@ -40,7 +40,7 @@ Windows 版支持 Windows 10 及以上的 64 位系统，Android 版最低支持
   <img src="screenshots/android-main.png" alt="Android 主界面" width="220">
   <img src="screenshots/android-host.png" alt="Android 房间信息" width="220">
   <img src="screenshots/android-chat.png" alt="Android 聊天界面" width="220">
-</p>目录结构
+</p>##目录结构
 
 ```text
 ChatRoom/
@@ -50,7 +50,7 @@ RoomServer/
   room/                房间服务器
 screenshots/           截图
 ```
-使用
+##使用
 
 房主启动程序并创建房间后，其他设备就可以在同一局域网内搜索并加入。
 
@@ -64,15 +64,15 @@ screenshots/           截图
 6510| TCP| 连接与消息收发
 6511| UDP| 局域网房间发现
 
-构建
+##构建
 
 如果你想自己编译，或者准备修改代码，可以参考下面的步骤。
 
-Windows
+###Windows
 
 使用 GameMaker 2024.14 或兼容版本打开 ""ChatRoom/Windows/ChatRoom.yyp"" (ChatRoom/Windows/ChatRoom.yyp)，选择 Windows 目标进行构建。
 
-字体方面：
+####字体方面：
 
 - Windows 端已经将 Noto Sans CJK SC 字体内嵌到 "data.win"
 - Android 端的界面和聊天内容统一使用系统 "sans-serif" 字体
@@ -83,7 +83,7 @@ Yee:【文件分享】 demo.py 点击可开始下载
 
 房间开启文件分享时，输入框和发送按钮之间会出现一个 "+" 按钮。接收方需要手动选择文件保存位置，不会直接写入本地文件。
 
-Android
+###Android
 
 使用 Android Studio 打开 "ChatRoom/Android" 目录，等待 Gradle Sync 完成后：
 
@@ -91,7 +91,7 @@ Android
 2. 如果要正式发布，可以选择 "Build > Generate Signed Bundle / APK > APK" 生成签名 APK，具体配置可以参考 "ChatRoom/Android/README.md"。
 3. Release APK 默认输出在 "ChatRoom/Android/app/build/outputs/apk/release/app-release.apk"。
 
-Server
+###Python Server
 
 进入 "RoomServer" 目录，运行：
 
@@ -100,7 +100,7 @@ python server.py
 
 更多配置和命令行说明可以参考 "RoomServer README" (RoomServer/README.md)。
 
-v2.4 协议说明
+##v2.4 协议说明
 
 v2.4 对通信部分做了一些调整，主要包括：
 
@@ -110,7 +110,7 @@ v2.4 对通信部分做了一些调整，主要包括：
 - 文件上传使用 "&fileoffer="、"&fileok="，并通过第二条 TCP 连接传输实际文件
 - 文件下载同样使用独立 TCP 连接，聊天频道只广播 "&file=" 文件信息
 
-项目来源
+##项目来源
 
 这个项目是在原作的基础上继续开发的，也参考了一些相关教程。
 
@@ -120,7 +120,7 @@ v2.4 对通信部分做了一些调整，主要包括：
 
 感谢原作者和相关教程作者。
 
-免责声明
+##免责声明
 
 这个项目主要用于学习、交流和技术研究，不建议用于商业用途或其他不合适的场景。
 
