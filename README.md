@@ -4,7 +4,7 @@ ChatRoom
 
 Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生开发，两端与py服务端使用同一套 TCP/UDP 协议。
 
-这个项目最初是在原版聊天室的基础上重新制作的。除了界面重新设计之外，通信部分也做了不少调整，所以到现在为止，前面的发行版都*无法与现1.4版本同步*了
+这个项目最初是在原版聊天室的基础上重新制作的。除了界面重新设计之外，通信部分也做了不少调整，所以到现在为止，前面的发行版都**无法与现1.4版本同步**了
 
 <p align="center">
   <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
