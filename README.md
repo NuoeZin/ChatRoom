@@ -40,15 +40,16 @@ Windows 版支持 Windows 10 及以上的 64 位系统，Android 版最低支持
   <img src="screenshots/android-main.png" alt="Android 主界面" width="220">
   <img src="screenshots/android-host.png" alt="Android 房间信息" width="220">
   <img src="screenshots/android-chat.png" alt="Android 聊天界面" width="220">
-</p>项目结构
+</p>目录结构
 
+```text
 ChatRoom/
   Windows/             GameMaker Windows 客户端工程
-  Android/              Android Studio 客户端工程
-RoomServer/
-  room/                 房间服务器
-screenshots/            项目截图
-
+  Android/             Android Studio 客户端工程
+RoomServer/            
+  room/                房间服务器
+screenshots/           截图
+```
 使用
 
 房主启动程序并创建房间后，其他设备就可以在同一局域网内搜索并加入。
