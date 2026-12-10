@@ -4,10 +4,22 @@
 
 Windows 客户端使用 GameMaker 开发，Android 客户端使用 Java + Material Design 原生开发，两端与 Python 服务端共用同一套 TCP/UDP 协议
 
-本项目是在原版聊天室的基础上重新制作的，除了界面重新设计之外，通信部分也做了不少调整。目前的新版本已经与旧版不兼容，旧版客户端无法与 v2.4 版本互通
+本项目是在原版聊天室的基础上重新制作的，除了界面重新设计之外，通信部分也做了不少调整。目前的新版本已经与旧版不兼容，**旧版客户端无法与 v2.4 版本互通**
+
+## 图示
+
+### Windows
 
 <p align="center">
   <img src="screenshots/win.png" alt="ChatRoom Windows 主界面" width="640">
+</p>
+
+### Android
+
+<p align="center">
+  <img src="screenshots/android-main.png" alt="Android 主界面" width="220">
+  <img src="screenshots/android-host.png" alt="Android 房间信息" width="220">
+  <img src="screenshots/android-chat.png" alt="Android 聊天界面" width="220">
 </p>
 
 ## 下载
@@ -52,12 +64,6 @@ Windows 版支持 Windows 10 及以上的 64 位系统，Android 版最低支持
 目前两个客户端的主要功能基本一致，界面和操作方式会根据平台有所调整
 
 两个端的输入框都禁用了 Emoji，主要是因为 Windows 端暂时无法正常显示
-
-<p align="center">
-  <img src="screenshots/android-main.png" alt="Android 主界面" width="220">
-  <img src="screenshots/android-host.png" alt="Android 房间信息" width="220">
-  <img src="screenshots/android-chat.png" alt="Android 聊天界面" width="220">
-</p>
 
 ## 使用说明
 
