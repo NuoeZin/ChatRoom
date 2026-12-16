@@ -16,7 +16,7 @@ ChatRoom 客户端及 RoomServer 共用同一套 TCP/UDP 协议
 ├── resource.rc            图标，图片，清单和版本资源
 ├── assets/
 │   ├── ChatRoom.ico       程序图标
-│   └── my_drink.bmp       “关于”页面图片
+│   └── my_drink.bmp       
 └── src/
     ├── app.h              事件，UTF-8，分帧和套接字公共接口
     ├── common.c           分帧，UTF-8，SHA-256，随机令牌和套接字
