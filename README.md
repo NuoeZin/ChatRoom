@@ -1,38 +1,25 @@
 # ChatRoom x86 原生版
 
-本分支是 ChatRoom v2.4 的 Windows 7 32 位原生实现，使用 C11、Win32 API 和
+这个分支是 ChatRoom 的 Windows7 32位原生项，使用 C11、Win32 API 和
 Winsock 2 开发。客户端与内置房间服务端位于同一个 PE32 可执行文件中，并与其他
-ChatRoom 客户端及 RoomServer 共用同一套 TCP/UDP 协议。
-
-本分支为独立分支，根目录直接是 x86 项目，不包含 64 位客户端、Android 工程、
-Python 服务端或其他主分支文件。源码也不包含批处理脚本、预编译二进制、生成文件
-或本机配置。
+ChatRoom 客户端及 RoomServer 共用同一套 TCP/UDP 协议
 
 ## 功能
 
-- 还原原项目的 640×400 分页操作界面，包括主界面、设置/关于、房间列表、
-  房间管理、聊天页以及各类模态弹窗
-- UDP 6511 自动发现房间，TCP 6510 收发聊天消息
-- 支持手动填写主机名、IPv4 地址或 `主机:端口`，可使用域名连接线上服务器
-- 内置房间服务端，提供房间信息和成员列表
-- 兼容小帧与旧的 10000 字节定长协议帧
-- 通过独立 TCP 连接传输文件，并使用 SHA-256 校验文件内容
-- 只依赖 Windows 7 自带的系统 DLL，GCC 运行库静态链接
-- 包含 Win7 清单、原始应用图标和内嵌“关于”图片
-- 已通过真实 Windows 7 32 位虚拟机的运行及多端互通测试
+- 和 main 的 md 文件一样（）
 
 ## 目录结构
 
 ```text
 .
-├── app.manifest           Windows 7 应用清单
-├── resource.rc            图标、图片、清单和版本资源
+├── app.manifest           Windows7 清单
+├── resource.rc            图标，图片，清单和版本资源
 ├── assets/
-│   ├── ChatRoom.ico       应用图标
+│   ├── ChatRoom.ico       程序图标
 │   └── my_drink.bmp       “关于”页面图片
 └── src/
-    ├── app.h              事件、UTF-8、分帧和套接字公共接口
-    ├── common.c           分帧、UTF-8、SHA-256、随机令牌和套接字
+    ├── app.h              事件，UTF-8，分帧和套接字公共接口
+    ├── common.c           分帧，UTF-8，SHA-256，随机令牌和套接字
     ├── discovery.c/.h     UDP 房间发现
     ├── host.c/.h          内置 TCP 房间服务端
     ├── client.c/.h        聊天及文件传输客户端
@@ -55,7 +42,7 @@ pacman -S mingw-w64-i686-gcc
 ## 通用构建方法
 
 在 x86 分支根目录执行以下命令。在 MSYS2 的 `mingw32` 环境中可直接使用 `gcc`
-和 `windres`；在其他系统上交叉编译时，将 `CC` 和 `RC` 设置为带 `i686` 前缀的工具。
+和 `windres`；在其他系统上交叉编译时，将 `CC` 和 `RC` 设置为带 `i686` 前缀的工具
 
 ```sh
 CC=gcc
@@ -106,4 +93,4 @@ MinorSubsystemVersion   1
 | 6511/UDP | UDP | 局域网房间发现广播 |
 
 协议使用 UTF-8 和 NUL 结尾的文本消息。房间连接为明文局域网/互联网 TCP，
-不提供 TLS、身份认证或传输加密。
+不提供 TLS、身份认证或传输加密
