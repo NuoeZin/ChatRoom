@@ -1,62 +1,62 @@
-# ChatRoom x86 Native
+# ChatRoom x86 原生版
 
-`x86` is a native C11 / Win32 implementation of ChatRoom for Windows 7 32-bit.
-It contains both the client and the embedded room host in one PE32 executable and
-uses the same TCP/UDP v2.4 protocol as the other ChatRoom clients and RoomServer.
+本分支是 ChatRoom v2.4 的 Windows 7 32 位原生实现，使用 C11、Win32 API 和
+Winsock 2 开发。客户端与内置房间服务端位于同一个 PE32 可执行文件中，并与其他
+ChatRoom 客户端及 RoomServer 共用同一套 TCP/UDP 协议。
 
-The source tree intentionally does not contain batch scripts, generated objects,
-local configuration, downloaded files, or prebuilt binaries. Build commands below
-are valid for any 32-bit MinGW-w64 toolchain.
+本分支为独立分支，根目录直接是 x86 项目，不包含 64 位客户端、Android 工程、
+Python 服务端或其他主分支文件。源码也不包含批处理脚本、预编译二进制、生成文件
+或本机配置。
 
-## Features
+## 功能
 
-- Original-style 640x400 multi-page UI: main, settings/about, room discovery,
-  room host, chat, and modal dialogs.
-- UDP room discovery on port 6511 and TCP chat on port 6510.
-- Manual hostname, IPv4 address, and `host:port` connections, including internet
-  hosts that resolve through DNS.
-- Embedded room host with room information and member-list tabs.
-- Text protocol compatibility with small frames and legacy 10000-byte frames.
-- File sharing through separate TCP transfer connections with SHA-256 checks.
-- Win7 system DLL dependencies only; the GCC runtime is linked statically.
-- Win7 DPI-aware manifest, common controls, original application icon, and
-  embedded about illustration.
+- 还原原项目的 640×400 分页操作界面，包括主界面、设置/关于、房间列表、
+  房间管理、聊天页以及各类模态弹窗
+- UDP 6511 自动发现房间，TCP 6510 收发聊天消息
+- 支持手动填写主机名、IPv4 地址或 `主机:端口`，可使用域名连接线上服务器
+- 内置房间服务端，提供房间信息和成员列表
+- 兼容小帧与旧的 10000 字节定长协议帧
+- 通过独立 TCP 连接传输文件，并使用 SHA-256 校验文件内容
+- 只依赖 Windows 7 自带的系统 DLL，GCC 运行库静态链接
+- 包含 Win7 清单、原始应用图标和内嵌“关于”图片
+- 已通过真实 Windows 7 32 位虚拟机的运行及多端互通测试
 
-## Source Layout
+## 目录结构
 
 ```text
-x86/
-  app.manifest             Windows 7 manifest
-  resource.rc              Icon, bitmap, manifest, and version resources
-  assets/                  Embedded icon and about illustration
-  src/
-    app.h                  Shared event, UTF-8, framing, and socket APIs
-    common.c               Framing, UTF-8, SHA-256, random tokens, sockets
-    discovery.c/.h         UDP discovery
-    host.c/.h              Embedded TCP room host
-    client.c/.h            TCP chat and file-transfer client
-    main.c                 Win32 UI, state machine, and GDI rendering
-    resource.h             Resource identifiers
-  tests/                   Protocol and UI smoke tests
+.
+├── app.manifest           Windows 7 应用清单
+├── resource.rc            图标、图片、清单和版本资源
+├── assets/
+│   ├── ChatRoom.ico       应用图标
+│   └── my_drink.bmp       “关于”页面图片
+├── src/
+│   ├── app.h              事件、UTF-8、分帧和套接字公共接口
+│   ├── common.c           分帧、UTF-8、SHA-256、随机令牌和套接字
+│   ├── discovery.c/.h     UDP 房间发现
+│   ├── host.c/.h          内置 TCP 房间服务端
+│   ├── client.c/.h        聊天及文件传输客户端
+│   ├── main.c             Win32 界面状态机和 GDI 绘制
+│   └── resource.h         资源编号
+└── tests/                 协议与界面冒烟测试
 ```
 
-## Build Requirements
+## 构建要求
 
-- MinGW-w64 GCC targeting `i686-w64-mingw32` (MSVCRT toolchain recommended)
-- MinGW `windres` and `objdump`
-- Windows 7 SDK headers are not required; MinGW supplies the Win32 headers
+- 目标为 `i686-w64-mingw32` 的 MinGW-w64 GCC，建议使用 MSVCRT 工具链
+- MinGW `windres` 和 `objdump`
+- 不需要额外安装 Windows 7 SDK，MinGW 已包含所需的 Win32 头文件
 
-On MSYS2, the required package is:
+在 MSYS2 中安装 32 位工具链：
 
 ```sh
 pacman -S mingw-w64-i686-gcc
 ```
 
-## Generic Build
+## 通用构建方法
 
-Run these commands from the repository's `x86` directory. On an MSYS2
-`mingw32` shell, use `gcc` and `windres` directly. On another host, set `CC`
-and `RC` to the prefixed i686 cross tools.
+在 x86 分支根目录执行以下命令。在 MSYS2 的 `mingw32` 环境中可直接使用 `gcc`
+和 `windres`；在其他系统上交叉编译时，将 `CC` 和 `RC` 设置为带 `i686` 前缀的工具。
 
 ```sh
 CC=gcc
@@ -74,23 +74,23 @@ mkdir -p build
   -mwindows -municode -static-libgcc \
   -Wl,--major-subsystem-version,6,--minor-subsystem-version,1 \
   -lws2_32 -lcomctl32 -lcomdlg32 -ladvapi32 -lshell32 -lmsimg32
-
-"$CC" -dumpmachine
-"$CC" -v 2>&1 | tail -n 1
 ```
 
-The first `-dumpmachine` line must contain `i686` or `mingw32`. The linker
-options explicitly set the PE subsystem to Windows 7 (`6.1`) and statically
-link GCC support code. The output imports only Win7-era system DLLs.
+`-dumpmachine` 的输出中应包含 `i686` 或 `mingw32`：
 
-To inspect the generated image with MinGW binutils:
+```sh
+"$CC" -dumpmachine
+```
+
+链接参数将 PE 子系统明确设置为 Windows 7（6.1），并静态链接 GCC 支持库。
+可使用 MinGW binutils 检查生成结果：
 
 ```sh
 objdump -f ChatRoom-x86.exe
 objdump -p ChatRoom-x86.exe | grep -E 'Magic|MajorSubsystemVersion|DLL Name'
 ```
 
-Expected format:
+预期包含：
 
 ```text
 file format pei-i386
@@ -99,30 +99,29 @@ MajorSubsystemVersion   6
 MinorSubsystemVersion   1
 ```
 
-## Tests
+## 测试
 
-The smoke tests expect `ChatRoom-x86.exe` in this `x86` directory.
+以下测试要求 `ChatRoom-x86.exe` 位于 x86 分支根目录：
 
 ```sh
 python tests/smoke_host.py
 python tests/smoke_client.py
 ```
 
-- `smoke_host.py` drives the native UI to create a room, then verifies
-  discovery, registration, text, fixed frames, file upload, and download.
-- `smoke_client.py` starts the repository's Python `RoomServer`, joins it
-  through the native UI, and verifies text and file-transfer paths.
+- `smoke_host.py` 通过原生界面创建房间，并验证发现、注册、文本、定长帧、
+  文件上传和下载
+- `smoke_client.py` 启动 Python RoomServer，通过原生界面加入房间，并验证
+  文本和文件传输
 
-Both tests require Python 3 and a working 32-bit GCC. They create and remove
-their own temporary files and close the processes they start.
+测试需要 Python 3 和可用的 32 位 GCC。脚本会自动创建及清理临时文件，并关闭
+自己启动的进程。
 
-## Protocol
+## 协议端口
 
-| Port | Protocol | Purpose |
+| 端口 | 协议 | 用途 |
 |---|---|---|
-| 6510/TCP | TCP | Chat, discovery probe, and file-transfer connections |
-| 6511/UDP | UDP | LAN discovery broadcasts |
+| 6510/TCP | TCP | 聊天、发现探测和文件传输 |
+| 6511/UDP | UDP | 局域网房间发现广播 |
 
-The protocol uses UTF-8 NUL-terminated messages. The room connection is
-plaintext LAN/Internet TCP and does not provide TLS, authentication, or
-encryption.
+协议使用 UTF-8 和 NUL 结尾的文本消息。房间连接为明文局域网/互联网 TCP，
+不提供 TLS、身份认证或传输加密。
