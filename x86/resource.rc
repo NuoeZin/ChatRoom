@@ -1,0 +1,31 @@
+#include <winver.h>
+#include "src/resource.h"
+
+1 RT_MANIFEST "app.manifest"
+IDI_APP_ICON ICON "assets\\ChatRoom.ico"
+IDB_ABOUT_IMAGE BITMAP "assets\\my_drink.bmp"
+
+1 VERSIONINFO
+FILEVERSION 2,4,0,0
+PRODUCTVERSION 2,4,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404B0"
+    BEGIN
+      VALUE "CompanyName", "LocalChatRoom"
+      VALUE "FileDescription", "ChatRoom native Win32 x86"
+      VALUE "FileVersion", "2.4.0"
+      VALUE "InternalName", "ChatRoom-x86"
+      VALUE "OriginalFilename", "ChatRoom-x86.exe"
+      VALUE "ProductName", "ChatRoom"
+      VALUE "ProductVersion", "2.4.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0804, 1200
+  END
+END
