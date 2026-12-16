@@ -30,15 +30,14 @@ Python 服务端或其他主分支文件。源码也不包含批处理脚本、�
 ├── assets/
 │   ├── ChatRoom.ico       应用图标
 │   └── my_drink.bmp       “关于”页面图片
-├── src/
-│   ├── app.h              事件、UTF-8、分帧和套接字公共接口
-│   ├── common.c           分帧、UTF-8、SHA-256、随机令牌和套接字
-│   ├── discovery.c/.h     UDP 房间发现
-│   ├── host.c/.h          内置 TCP 房间服务端
-│   ├── client.c/.h        聊天及文件传输客户端
-│   ├── main.c             Win32 界面状态机和 GDI 绘制
-│   └── resource.h         资源编号
-└── tests/                 协议与界面冒烟测试
+└── src/
+    ├── app.h              事件、UTF-8、分帧和套接字公共接口
+    ├── common.c           分帧、UTF-8、SHA-256、随机令牌和套接字
+    ├── discovery.c/.h     UDP 房间发现
+    ├── host.c/.h          内置 TCP 房间服务端
+    ├── client.c/.h        聊天及文件传输客户端
+    ├── main.c             Win32 界面状态机和 GDI 绘制
+    └── resource.h         资源编号
 ```
 
 ## 构建要求
@@ -98,23 +97,6 @@ Magic                   010b (PE32)
 MajorSubsystemVersion   6
 MinorSubsystemVersion   1
 ```
-
-## 测试
-
-以下测试要求 `ChatRoom-x86.exe` 位于 x86 分支根目录：
-
-```sh
-python tests/smoke_host.py
-python tests/smoke_client.py
-```
-
-- `smoke_host.py` 通过原生界面创建房间，并验证发现、注册、文本、定长帧、
-  文件上传和下载
-- `smoke_client.py` 启动 Python RoomServer，通过原生界面加入房间，并验证
-  文本和文件传输
-
-测试需要 Python 3 和可用的 32 位 GCC。脚本会自动创建及清理临时文件，并关闭
-自己启动的进程。
 
 ## 协议端口
 
